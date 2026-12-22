@@ -27,3 +27,5 @@ Se a app te ajudar, um café voluntário ajuda-a a crescer: **https://ko-fi.com/
 ---
 Fotografias das fichas: Wikimedia Commons (licenças livres, créditos dentro da app).
 Índice de espécies: [Flora-On](https://flora-on.pt) — Sociedade Portuguesa de Botânica.
+
+© 2026 Sérgio Amaral — todos os direitos reservados. Uso pessoal permitido; proibida a cópia, redistribuição ou obras derivadas sem autorização escrita. Ver [LICENSE](LICENSE).
