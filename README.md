@@ -4,8 +4,10 @@
 
 ## ⬇️ Download
 
-Instala a versão mais recente em **[Releases](https://github.com/bibliaverde/biblia-verde/releases/latest)** (ficheiro `.apk`, Android).
+**Android:** instala a versão mais recente em **[Releases](https://github.com/bibliaverde/biblia-verde/releases/latest)** (ficheiro `.apk`).
 A app avisa-te sozinha quando houver uma versão nova.
+
+**iPhone / iPad (versão web gratuita):** abre **https://bibliaverde.github.io/biblia-verde/** no Safari, toca em **Partilhar → Adicionar ao ecrã principal** e fica com ícone como uma app. Está sempre na versão mais recente.
 
 ## O que faz
 
