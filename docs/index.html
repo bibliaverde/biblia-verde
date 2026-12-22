@@ -322,7 +322,7 @@ nav.barra button.ativo .ico{animation:flutua 2.6s ease-in-out infinite}
     <div class="cartao" id="cartao-tarefas"></div>
     <div class="cartao">
       <h3>⚙️ Definições</h3>
-      <label class="rotulo" for="sel-local">Localidade (meteorologia)</label>
+      <label class="rotulo" for="sel-local">Localidade (meteorologia — segue o distrito)</label>
       <select id="sel-local"></select>
       <label class="rotulo" for="sel-zona">O teu distrito (calendário)</label>
       <select id="sel-zona"></select>
@@ -3485,13 +3485,19 @@ $("sel-local").addEventListener("change", function () {
   guardarDefs(); encherSelects(); tempoAtual = null;
   desenharTempo(null); buscarTempo(true); desenharInicio();
 });
+function mudarDistrito(zonaId) {
+  defs.zona = zonaId;
+  var capital = BV.LOCAIS.filter(function (l) { return l.zona === zonaId; })[0];
+  if (capital) defs.local = capital.nome;
+  guardarDefs(); encherSelects();
+  tempoAtual = null; desenharTempo(null); buscarTempo(true);
+  desenharInicio(); desenharCalendario();
+}
 $("sel-zona").addEventListener("change", function () {
-  defs.zona = $("sel-zona").value;
-  guardarDefs(); encherSelects(); desenharInicio();
+  mudarDistrito($("sel-zona").value);
 });
 $("cal-zona").addEventListener("change", function () {
-  defs.zona = $("cal-zona").value;
-  guardarDefs(); encherSelects(); desenharCalendario();
+  mudarDistrito($("cal-zona").value);
 });
 $("cal-mes").addEventListener("change", desenharCalendario);
 
@@ -3507,7 +3513,7 @@ desenharTempo(tempoAtual);
 buscarTempo(false);
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.7.0";
+var VERSAO_APP = "0.7.1";
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
   var pa = String(a).replace(/^v/, "").split(".").map(Number);
