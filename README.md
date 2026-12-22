@@ -20,6 +20,16 @@ A app avisa-te sozinha quando houver uma versão nova.
 
 Gratuita, sem publicidade e sem subscrições. A bíblia, o calendário, o diagnóstico e as tuas plantas funcionam **sem internet**.
 
+## 📷 Ativar a identificação por fotografia (grátis)
+
+A identificação usa o Pl@ntNet, gratuito até 500 fotografias por dia. Cada pessoa usa a sua própria chave, que fica guardada só no seu telemóvel:
+
+1. Abre [my.plantnet.org](https://my.plantnet.org) e cria uma conta gratuita (email + palavra-passe).
+2. Na tua conta, copia a chave da API (API key). Deixa a opção «expose my API key» desligada.
+3. Na app, secção **Identificar**, cola a chave e guarda. A app tem um tutorial passo a passo nessa secção (criar conta, copiar a chave, dicas de fotografia e como ler a percentagem de confiança).
+
+Sem chave, o resto da app funciona na mesma: bíblia, calendário, diagnóstico, sementes e as tuas plantas.
+
 ## Apoiar
 
 Se a app te ajudar, um café voluntário ajuda-a a crescer: **https://ko-fi.com/bibliaverde** ☕
