@@ -2762,7 +2762,7 @@ function desenharInicio() {
 }
 var btnPartApp = $("btn-partilhar-app");
 if (btnPartApp) btnPartApp.addEventListener("click", function () {
-  partilharTexto("🌿 Bíblia Verde — app gratuita para quem cultiva em Portugal: 135 fichas, calendário por distrito, diagnóstico, sementes e meteorologia.\n📱 Android: https://github.com/bibliaverde/biblia-verde/releases/latest\n🍏 iPhone: https://bibliaverde.github.io/biblia-verde/");
+  partilharTexto("🌿 Bíblia Verde — app gratuita para quem cultiva em Portugal: 156 fichas, calendário por distrito, diagnóstico, sementes e meteorologia.\n📱 Android: https://github.com/bibliaverde/biblia-verde/releases/latest\n🍏 iPhone: https://bibliaverde.github.io/biblia-verde/");
 });
 $("btn-fotografar-inicio").addEventListener("click", function () {
   window.irPara("identificar");
@@ -3714,7 +3714,7 @@ desenharTempo(tempoAtual);
 buscarTempo(false);
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.8.0";
+var VERSAO_APP = "0.8.1";
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
   var pa = String(a).replace(/^v/, "").split(".").map(Number);
@@ -3733,8 +3733,11 @@ function mostrarPopupAtualizacao(nova, urlApk, notas) {
     '<div class="cartao" style="max-width:380px;width:100%;text-align:center;border:2px solid #7cb342">' +
     '<div style="font-size:44px">🆕🌿</div>' +
     "<h3>Nova atualização disponível!</h3>" +
-    '<p class="suave">Bíblia Verde <b>v' + esc(nova) + "</b> já saiu." +
-    (notas ? "<br>" + esc(notas) : "") + "</p>" +
+    '<p class="suave">Bíblia Verde <b>v' + esc(nova) + "</b> já saiu.</p>" +
+    (notas ? '<div style="text-align:left;background:#f1f8e9;border-radius:12px;padding:10px 14px;margin:8px 0"><b>✨ O que traz de novo:</b><ul style="margin:6px 0 2px;padding-left:18px">' +
+      notas.split("\n").filter(function (l) { return l.trim(); }).map(function (l) {
+        return "<li>" + esc(l.replace(/^[-•]\s*/, "")) + "</li>";
+      }).join("") + "</ul></div>" : "") +
     '<a class="btn grande" href="' + esc(urlApk) + '" target="_blank" rel="noopener" style="display:block;text-decoration:none">⬇️ Atualizar agora</a>' +
     '<button class="btn secundario" id="btn-popup-depois" style="width:100%;margin-top:8px">Mais tarde</button>' +
     '<p class="suave pequeno">As tuas plantas e definições ficam guardadas.</p>' +
@@ -3758,15 +3761,14 @@ function verificarAtualizacoes(manual) {
         $("cartao-atualizacao").innerHTML =
           '<div class="cartao" style="border:2px solid #7cb342;background:linear-gradient(160deg,#e8f5d8,#dcedc8)">' +
           "<h3>🆕 Atualização disponível: v" + esc(nova) + "</h3>" +
-          '<p class="suave pequeno">' + esc((rel.body || "").split("\n")[0] || "Nova versão da Bíblia Verde.") + "</p>" +
+          '<p class="suave pequeno">✨ ' + esc((rel.body || "").split("\n").filter(function(l){return l.trim();}).join(" ") || "Nova versão da Bíblia Verde.") + "</p>" +
           '<a class="btn grande" href="' + esc(apk.browser_download_url) + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">⬇️ Atualizar agora</a>' +
           '<p class="suave pequeno">Ao instalar, o Android pode pedir permissão para instalar desta fonte — é só da primeira vez. As tuas plantas e definições ficam guardadas.</p></div>';
         if (manual && estado) estado.textContent = "🆕 Nova versão v" + nova + " disponível no topo do Início.";
         var visto = "";
         try { visto = localStorage.getItem("bv_popup_visto") || ""; } catch (e) {}
         if (manual || visto !== nova) {
-          mostrarPopupAtualizacao(nova, apk.browser_download_url,
-            (rel.body || "").split("\n")[0] || "");
+          mostrarPopupAtualizacao(nova, apk.browser_download_url, rel.body || "");
         }
       } else if (manual && estado) {
         estado.textContent = "✅ Já tens a versão mais recente (v" + VERSAO_APP + ").";
@@ -3776,6 +3778,36 @@ function verificarAtualizacoes(manual) {
       if (manual && estado) estado.textContent = "⚠️ Não consegui verificar agora (sem rede?). Tenta outra vez mais tarde.";
     });
 }
+
+// ---------- O que há de novo (após atualizar) ----------
+var NOVIDADES = {
+  "0.8.1": ["✨ O pop-up de atualização passa a mostrar tudo o que a nova versão traz", "🎉 E ao abrires a app depois de atualizar, vês este resumo das novidades"],
+  "0.8.0": ["🌿 20 fichas novas (156 no total): couves, nabo, espargos, alcachofra, lúcia-lima, cravo-túnico, zínia e mais"],
+  "0.7.5": ["📊 Contador anónimo de utilização"],
+  "0.7.4": ["🍋 Limoeiro já liga à ficha na identificação", "🌿 Ficha nova: pingo-de-ouro/duranta"],
+  "0.7.0": ["🌟 Planta do dia", "📤 Partilhar fichas e a app", "🥶 Alertas de geada/calor com as tuas plantas", "🧺 Modo feira", "🏅 Desafio mensal com medalhas"]
+};
+(function () {
+  try {
+    var vista = localStorage.getItem("bv_versao_vista") || "";
+    if (vista && vista !== VERSAO_APP && NOVIDADES[VERSAO_APP]) {
+      var el = $("popup-atualizacao");
+      el.innerHTML =
+        '<div style="position:fixed;inset:0;background:rgba(10,40,20,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px">' +
+        '<div class="cartao" style="max-width:380px;width:100%;text-align:center;border:2px solid #7cb342">' +
+        '<div style="font-size:44px">🎉🌿</div>' +
+        "<h3>Atualizaste para a v" + esc(VERSAO_APP) + "!</h3>" +
+        '<div style="text-align:left;background:#f1f8e9;border-radius:12px;padding:10px 14px;margin:8px 0"><b>✨ O que há de novo:</b><ul style="margin:6px 0 2px;padding-left:18px">' +
+        NOVIDADES[VERSAO_APP].map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") +
+        "</ul></div>" +
+        '<button class="btn grande" id="btn-novidades-ok" style="width:100%">Vamos a isso! 🌱</button>' +
+        "</div></div>";
+      el.hidden = false;
+      $("btn-novidades-ok").addEventListener("click", function () { el.hidden = true; });
+    }
+    localStorage.setItem("bv_versao_vista", VERSAO_APP);
+  } catch (e) {}
+})();
 $("versao-app").textContent = "v" + VERSAO_APP;
 $("btn-atualizacoes").addEventListener("click", function () { verificarAtualizacoes(true); });
 setTimeout(function () { verificarAtualizacoes(false); }, 2500);
