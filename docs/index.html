@@ -333,7 +333,7 @@ nav.barra button.ativo .ico{animation:flutua 2.6s ease-in-out infinite}
     <div class="cartao">
       <h3>☕ Apoiar o projeto</h3>
       <p class="suave pequeno">A Bíblia Verde é gratuita e sem subscrições. Se te ajudar no jardim, na horta ou no pomar, podes deixar um apoio voluntário — ajuda a manter a app a crescer. Obrigado! 🌿</p>
-      <a class="btn" id="btn-kofi" href="https://ko-fi.com/bibliaverde" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">☕ Apoiar no Ko-fi</a>
+      <a class="btn" id="btn-kofi" onclick="contar('kofi')" href="https://ko-fi.com/bibliaverde" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">☕ Apoiar no Ko-fi</a>
       <h3 style="margin-top:16px">📸 Comunidade</h3>
       <p class="suave pequeno">Mostra as tuas plantas! Publica fotografias da tua horta, jardim ou varanda na página do projeto e inspira outros jardineiros.</p>
       <a class="btn secundario" href="https://ko-fi.com/bibliaverde" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">📸 Ver / partilhar fotos da comunidade</a>
@@ -2513,7 +2513,18 @@ function desenharExtrasInicio() {
       "\n\n🌿 Bíblia Verde: https://bibliaverde.github.io/biblia-verde/");
   });
 }
+
+/* contador anónimo (GoatCounter, sem cookies nem dados pessoais) */
+function contar(evento) {
+  try {
+    var i = new Image();
+    i.src = "https://bibliaverde.goatcounter.com/count?p=" +
+      encodeURIComponent(evento) + "&t=" + encodeURIComponent(evento) +
+      "&e=true&rnd=" + Date.now();
+  } catch (e) {}
+}
 function partilharTexto(texto) {
+  contar("partilhar");
   if (navigator.share) {
     navigator.share({ title: "Bíblia Verde", text: texto }).catch(function () {});
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3511,6 +3522,7 @@ $("cal-zona").addEventListener("change", function () {
 $("cal-mes").addEventListener("change", desenharCalendario);
 
 encherSelects();
+contar("abertura");
 desenharFiltrosCat();
 desenharBiblia();
 desenharSintomas();
@@ -3522,7 +3534,7 @@ desenharTempo(tempoAtual);
 buscarTempo(false);
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.7.4";
+var VERSAO_APP = "0.7.5";
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
   var pa = String(a).replace(/^v/, "").split(".").map(Number);
