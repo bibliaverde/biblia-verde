@@ -3714,7 +3714,7 @@ desenharTempo(tempoAtual);
 buscarTempo(false);
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.8.1";
+var VERSAO_APP = "0.8.2";
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
   var pa = String(a).replace(/^v/, "").split(".").map(Number);
@@ -3781,6 +3781,7 @@ function verificarAtualizacoes(manual) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.8.2": ["🎉 Correção: o resumo das novidades aparece agora a quem atualiza de qualquer versão anterior", "✨ O pop-up de atualização mostra tudo o que a nova versão traz"],
   "0.8.1": ["✨ O pop-up de atualização passa a mostrar tudo o que a nova versão traz", "🎉 E ao abrires a app depois de atualizar, vês este resumo das novidades"],
   "0.8.0": ["🌿 20 fichas novas (156 no total): couves, nabo, espargos, alcachofra, lúcia-lima, cravo-túnico, zínia e mais"],
   "0.7.5": ["📊 Contador anónimo de utilização"],
@@ -3790,7 +3791,7 @@ var NOVIDADES = {
 (function () {
   try {
     var vista = localStorage.getItem("bv_versao_vista") || "";
-    if (vista && vista !== VERSAO_APP && NOVIDADES[VERSAO_APP]) {
+    if (vista !== VERSAO_APP && NOVIDADES[VERSAO_APP]) {
       var el = $("popup-atualizacao");
       el.innerHTML =
         '<div style="position:fixed;inset:0;background:rgba(10,40,20,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px">' +
