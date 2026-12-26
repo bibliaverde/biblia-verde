@@ -318,9 +318,54 @@ nav.barra button.ativo .ico{animation:flutua 2.6s ease-in-out infinite}
   .dias{grid-template-columns:repeat(3,1fr)}
   header.topo h1{font-size:19px}
 }
+/* ecrã de boas-vindas/consentimento (primeira abertura) */
+#ecra-consentimento{position:fixed;inset:0;z-index:100;background:rgba(10,40,20,.62);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+#ecra-consentimento[hidden]{display:none}
+#ecra-consentimento .cartao{max-width:400px;width:100%;margin:auto;border:2px solid #7cb342;text-align:left}
+#ecra-consentimento ul{margin:8px 0;padding-left:20px}
+#ecra-consentimento li{margin:7px 0;font-size:15px}
+#ecra-consentimento .links{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+#ecra-consentimento .links a{flex:1;text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
+<div id="ecra-consentimento" role="dialog" aria-modal="true" aria-labelledby="consentimento-titulo">
+  <div class="cartao">
+    <div style="font-size:44px;text-align:center" aria-hidden="true">🌿</div>
+    <h2 id="consentimento-titulo" style="text-align:center">Bem-vindo à Bíblia Verde</h2>
+    <p class="suave" style="text-align:center">Antes de começar, o essencial:</p>
+    <ul>
+      <li>🔒 Sem conta: as tuas plantas, definições e chave Pl@ntNet ficam só neste telemóvel.</li>
+      <li>📷 As fotos só são enviadas ao Pl@ntNet quando pedes uma identificação, com a tua própria chave.</li>
+      <li>📊 Contador anónimo de utilização, sem cookies nem dados pessoais.</li>
+      <li>🍄 Cogumelos: nunca comas com base na app ou numa foto. Confirma sempre com um especialista.</li>
+    </ul>
+    <div class="links">
+      <a class="btn secundario" href="https://bibliaverde.github.io/biblia-verde/privacidade.html" target="_blank" rel="noopener">🔒 Política de privacidade</a>
+      <a class="btn secundario" href="https://bibliaverde.github.io/biblia-verde/termos.html" target="_blank" rel="noopener">📜 Termos de uso</a>
+    </div>
+    <button class="btn grande" id="btn-aceitar-consentimento" style="width:100%">✅ Aceito e começar</button>
+    <p class="suave pequeno" style="text-align:center;margin-bottom:0">Ao aceitares, concordas com a Política de privacidade e os Termos de uso. Se não concordares, fecha a app.</p>
+  </div>
+</div>
+<script>
+/* Consentimento inicial: sem aceitar a versão atual da política, não entra.
+   Se VERSAO_POLITICA mudar, volta a pedir. */
+var VERSAO_POLITICA = "2026-12-26";
+window.BV_ACEITE = false;
+try { window.BV_ACEITE = localStorage.getItem("bv_aceite_versao") === VERSAO_POLITICA; } catch (e) {}
+(function () {
+  var el = document.getElementById("ecra-consentimento");
+  if (window.BV_ACEITE) { el.hidden = true; return; }
+  document.getElementById("btn-aceitar-consentimento").addEventListener("click", function () {
+    try { localStorage.setItem("bv_aceite_versao", VERSAO_POLITICA); } catch (e) {}
+    window.BV_ACEITE = true;
+    el.hidden = true;
+    if (window.contar) contar("abertura");
+    if (window.buscarTempo) buscarTempo(false);
+  });
+})();
+</script>
 <header class="topo">
   <div class="linha">
     <div class="logo" aria-hidden="true">🌿</div>
@@ -3458,6 +3503,7 @@ function desenharExtrasInicio() {
 
 /* contador anónimo (GoatCounter, sem cookies nem dados pessoais) */
 function contar(evento) {
+  if (!window.BV_ACEITE) return; /* contador só após consentimento */
   try {
     var i = new Image();
     i.src = "https://bibliaverde.goatcounter.com/count?p=" +
@@ -4839,10 +4885,10 @@ desenharHistorico();
 desenharFotos();
 window.irPara("inicio");
 desenharTempo(tempoAtual);
-buscarTempo(false);
+if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.13.2";
+var VERSAO_APP = "0.13.3";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -4879,6 +4925,7 @@ function mostrarPopupAtualizacao(nova, urlApk, notas) {
 }
 function verificarAtualizacoes(manual) {
   if (!/Android/i.test(navigator.userAgent)) { var e0=$("estado-atualizacao"); if(e0) e0.textContent="ℹ️ Versão web: estás sempre na versão mais recente, basta recarregar a página."; return; }
+  if (!window.BV_ACEITE) return; /* sem rede antes do consentimento */
   if (MODO_PLAY) return; /* Play: updates só pela loja */
   var estado = $("estado-atualizacao");
   if (manual && estado) estado.textContent = "⏳ A verificar…";
@@ -4911,6 +4958,7 @@ function verificarAtualizacoes(manual) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.13.3": ["🌿 Novo ecrã de boas-vindas na primeira abertura: resumo de privacidade e segurança para aceitares antes de começar", "🔒 Links diretos para a Política de privacidade e os Termos de uso", "🇬🇧 Welcome/consent screen on first launch, with privacy and terms links"],
   "0.13.2": ["🔒 Política de privacidade agora consultável na app: link em Definições e no rodapé", "🗑️ Novo botão em Definições para apagar os teus dados locais (sem conta, tudo fica no telemóvel)", "🇬🇧 Privacy policy now linked in Settings and footer"],
   "0.13.1": ["📷 Scan por foto melhorado: agora compara forma E cor (histograma HSV) no centro da fotografia, com percentagens conservadoras — fotos diferentes já não aparecem com 70%+", "⚠️ Continua a ser semelhança visual com as fotos da base, NÃO identificação; cogumelos parecidos podem ser mortais", "🇬🇧 Photo scan improved: shape + colour matching with conservative percentages — still visual similarity, NOT identification"],
   "0.13.0": ["🌿 24 fichas novas de plantas (224 no total): endívia, couve-frisada, pak-choi, anona, pitanga, cúrcuma, crassula, pilriteiro, teixo e mais", "🍄 28 cogumelos novos (100 no total), com mapa, época, preços e chave do identificador guiado", "📷 Novo «Comparar com a base»: escolhe uma fotografia e vê as fotos de cogumelos mais parecidas da base — semelhança visual, NÃO é identificação; cogumelos parecidos podem ser mortais"],
@@ -4949,12 +4997,12 @@ var NOVIDADES = {
 })();
 $("versao-app").textContent = "v" + VERSAO_APP;
 if (MODO_PLAY) { var _ba = $("btn-atualizacoes"); if (_ba) _ba.hidden = true; var _ea = $("estado-atualizacao"); if (_ea) _ea.hidden = true; /* Ko-fi visível também na Play: app grátis com doações (decisão final 26-dez-2026) */ }
+else { $("btn-atualizacoes").addEventListener("click", function () { verificarAtualizacoes(true); }); setTimeout(function () { verificarAtualizacoes(false); }, 2500); }
 $("btn-apagar-dados").addEventListener("click", function () {
   if (!confirm(IDIOMA === "en" ? "Delete all local data (my plants, settings, Pl@ntNet key)? This cannot be undone." : "Apagar todos os dados locais (as minhas plantas, definições, chave Pl@ntNet)? Não dá para anular.")) return;
   try { Object.keys(localStorage).filter(function (k) { return k.indexOf("bv_") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
   location.reload();
 });
-else { $("btn-atualizacoes").addEventListener("click", function () { verificarAtualizacoes(true); }); setTimeout(function () { verificarAtualizacoes(false); }, 2500); }
 </script>
 <script>
 /* ---------- Idioma PT/EN ---------- */
@@ -4965,7 +5013,7 @@ var DIC_EN = {
 "Identifica, trata e cuida das tuas plantas em Portugal":"Identify, treat and care for your plants in Portugal",
 "Início":"Home","Cogumelos":"Mushrooms","Cogumelos de Portugal":"Mushrooms of Portugal","Identificar cogumelo (guiado)":"Identify a mushroom (guided)","Identificar":"Identify","Bíblia":"Bible","Calendário":"Calendar","Minhas":"Mine",
 "As minhas plantas":"My plants","Definições":"Settings","Localidade (meteorologia — segue o distrito)":"Location (weather — follows the district)",
-"O teu distrito (calendário)":"Your district (calendar)","Verificar atualizações":"Check for updates","Política de privacidade":"Privacy policy","Apagar os meus dados locais":"Delete my local data","Sem conta: as tuas plantas, definições e chave Pl@ntNet ficam só neste telemóvel. Apagar remove tudo da app.":"No account: your plants, settings and Pl@ntNet key stay only on this phone. Deleting removes everything from the app.",
+"O teu distrito (calendário)":"Your district (calendar)","Verificar atualizações":"Check for updates","Política de privacidade":"Privacy policy","Bem-vindo à Bíblia Verde":"Welcome to Bíblia Verde","Antes de começar, o essencial:":"Before you start, the essentials:","Sem conta: as tuas plantas, definições e chave Pl@ntNet ficam só neste telemóvel.":"No account: your plants, settings and Pl@ntNet key stay only on this phone.","As fotos só são enviadas ao Pl@ntNet quando pedes uma identificação, com a tua própria chave.":"Photos are only sent to Pl@ntNet when you request an identification, using your own key.","Contador anónimo de utilização, sem cookies nem dados pessoais.":"Anonymous usage counter, with no cookies or personal data.","Cogumelos: nunca comas com base na app ou numa foto. Confirma sempre com um especialista.":"Mushrooms: never eat based on the app or a photo. Always confirm with an expert.","Termos de uso":"Terms of use","Aceito e começar":"I accept and start","Ao aceitares, concordas com a Política de privacidade e os Termos de uso. Se não concordares, fecha a app.":"By accepting, you agree to the Privacy policy and Terms of use. If you do not agree, close the app.","Apagar os meus dados locais":"Delete my local data","Sem conta: as tuas plantas, definições e chave Pl@ntNet ficam só neste telemóvel. Apagar remove tudo da app.":"No account: your plants, settings and Pl@ntNet key stay only on this phone. Deleting removes everything from the app.",
 "Idioma / Language":"Language / Idioma",
 "Que planta é esta?":"What plant is this?","Identificar uma planta":"Identify a plant",
 "Fotografar / escolher fotos":"Take / choose photos","Identificar foto":"Identify photo",
