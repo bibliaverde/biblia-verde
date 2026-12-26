@@ -353,14 +353,19 @@ nav.barra button.ativo .ico{animation:flutua 2.6s ease-in-out infinite}
       <p class="suave pequeno" id="zona-desc"></p>
       <button class="btn secundario" id="btn-atualizacoes" style="width:100%">🔄 Verificar atualizações</button>
       <p class="suave pequeno" id="estado-atualizacao"></p>
+      <a class="btn secundario" href="https://bibliaverde.github.io/biblia-verde/privacidade.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🔒 Política de privacidade</a>
+      <button class="btn secundario" id="btn-apagar-dados" style="width:100%;margin-top:8px">🗑️ Apagar os meus dados locais</button>
+      <p class="suave pequeno">Sem conta: as tuas plantas, definições e chave Pl@ntNet ficam só neste telemóvel. Apagar remove tudo da app.</p>
     </div>
     <div class="cartao">
+     <div id="bloco-kofi">
       <h3>☕ Apoiar o projeto</h3>
       <p class="suave pequeno">A Bíblia Verde é gratuita e sem subscrições. Se te ajudar no jardim, na horta ou no pomar, podes deixar um apoio voluntário — ajuda a manter a app a crescer. Obrigado! 🌿</p>
       <a class="btn" id="btn-kofi" onclick="contar('kofi')" href="https://ko-fi.com/bibliaverde" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">☕ Apoiar no Ko-fi</a>
       <h3 style="margin-top:16px">📸 Comunidade</h3>
       <p class="suave pequeno">Mostra as tuas plantas! Publica fotografias da tua horta, jardim ou varanda na página do projeto e inspira outros jardineiros.</p>
       <a class="btn secundario" href="https://ko-fi.com/bibliaverde" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">📸 Ver / partilhar fotos da comunidade</a>
+     </div>
       <h3 style="margin-top:16px">🔗 Partilha a Bíblia Verde</h3>
       <p class="suave pequeno">Mostra estes códigos a quem cultiva — ou imprime-os para a horta comunitária, loja agrícola ou feira.</p>
       <div style="display:flex;gap:16px;justify-content:center;text-align:center">
@@ -369,7 +374,7 @@ nav.barra button.ativo .ico{animation:flutua 2.6s ease-in-out infinite}
       </div>
       <button class="btn secundario" id="btn-partilhar-app" style="width:100%;margin-top:10px">📤 Partilhar a app</button>
     </div>
-    <p class="rodape-nota">Bíblia Verde <span id="versao-app"></span> · A bíblia, o calendário, o diagnóstico e as tuas plantas funcionam sem internet. Só a identificação por foto e a meteorologia precisam de rede.<br>© 2026 Sérgio Amaral · Bíblia Verde — todos os direitos reservados. <span style="opacity:.55">BV-2026-SA</span></p>
+    <p class="rodape-nota">Bíblia Verde <span id="versao-app"></span> · A bíblia, o calendário, o diagnóstico e as tuas plantas funcionam sem internet. Só a identificação por foto e a meteorologia precisam de rede.<br>© 2026 Sérgio Amaral · Bíblia Verde — todos os direitos reservados. · <a href="https://bibliaverde.github.io/biblia-verde/privacidade.html" target="_blank" rel="noopener">🔒 Política de privacidade</a> <span style="opacity:.55">BV-2026-SA</span></p>
   </section>
 
   <!-- ============ IDENTIFICAR ============ -->
@@ -4837,7 +4842,8 @@ desenharTempo(tempoAtual);
 buscarTempo(false);
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.13.1";
+var VERSAO_APP = "0.13.2";
+var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
   var pa = String(a).replace(/^v/, "").split(".").map(Number);
@@ -4873,6 +4879,7 @@ function mostrarPopupAtualizacao(nova, urlApk, notas) {
 }
 function verificarAtualizacoes(manual) {
   if (!/Android/i.test(navigator.userAgent)) { var e0=$("estado-atualizacao"); if(e0) e0.textContent="ℹ️ Versão web: estás sempre na versão mais recente, basta recarregar a página."; return; }
+  if (MODO_PLAY) return; /* Play: updates só pela loja */
   var estado = $("estado-atualizacao");
   if (manual && estado) estado.textContent = "⏳ A verificar…";
   fetch("https://api.github.com/repos/" + REPO_ATUALIZACOES + "/releases/latest", {headers: {"Accept": "application/vnd.github+json"}})
@@ -4904,6 +4911,7 @@ function verificarAtualizacoes(manual) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.13.2": ["🔒 Política de privacidade agora consultável na app: link em Definições e no rodapé", "🗑️ Novo botão em Definições para apagar os teus dados locais (sem conta, tudo fica no telemóvel)", "🇬🇧 Privacy policy now linked in Settings and footer"],
   "0.13.1": ["📷 Scan por foto melhorado: agora compara forma E cor (histograma HSV) no centro da fotografia, com percentagens conservadoras — fotos diferentes já não aparecem com 70%+", "⚠️ Continua a ser semelhança visual com as fotos da base, NÃO identificação; cogumelos parecidos podem ser mortais", "🇬🇧 Photo scan improved: shape + colour matching with conservative percentages — still visual similarity, NOT identification"],
   "0.13.0": ["🌿 24 fichas novas de plantas (224 no total): endívia, couve-frisada, pak-choi, anona, pitanga, cúrcuma, crassula, pilriteiro, teixo e mais", "🍄 28 cogumelos novos (100 no total), com mapa, época, preços e chave do identificador guiado", "📷 Novo «Comparar com a base»: escolhe uma fotografia e vê as fotos de cogumelos mais parecidas da base — semelhança visual, NÃO é identificação; cogumelos parecidos podem ser mortais"],
   "0.12.0": ["🔍 Novo identificador guiado de cogumelos: responde a 6 perguntas (lâminas/poros, cor, anel, volva, habitat, mês/distrito) e vê as espécies mais compatíveis das 72", "⚠️ Compatibilidade com as respostas, nunca certeza — gémeos perigosos em destaque e avisos de segurança reforçados", "🇬🇧 Guided mushroom identifier fully in English too"],
@@ -4940,8 +4948,13 @@ var NOVIDADES = {
   } catch (e) {}
 })();
 $("versao-app").textContent = "v" + VERSAO_APP;
-$("btn-atualizacoes").addEventListener("click", function () { verificarAtualizacoes(true); });
-setTimeout(function () { verificarAtualizacoes(false); }, 2500);
+if (MODO_PLAY) { var _ba = $("btn-atualizacoes"); if (_ba) _ba.hidden = true; var _ea = $("estado-atualizacao"); if (_ea) _ea.hidden = true; /* Ko-fi visível também na Play: app grátis com doações (decisão final 26-dez-2026) */ }
+$("btn-apagar-dados").addEventListener("click", function () {
+  if (!confirm(IDIOMA === "en" ? "Delete all local data (my plants, settings, Pl@ntNet key)? This cannot be undone." : "Apagar todos os dados locais (as minhas plantas, definições, chave Pl@ntNet)? Não dá para anular.")) return;
+  try { Object.keys(localStorage).filter(function (k) { return k.indexOf("bv_") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  location.reload();
+});
+else { $("btn-atualizacoes").addEventListener("click", function () { verificarAtualizacoes(true); }); setTimeout(function () { verificarAtualizacoes(false); }, 2500); }
 </script>
 <script>
 /* ---------- Idioma PT/EN ---------- */
@@ -4952,7 +4965,7 @@ var DIC_EN = {
 "Identifica, trata e cuida das tuas plantas em Portugal":"Identify, treat and care for your plants in Portugal",
 "Início":"Home","Cogumelos":"Mushrooms","Cogumelos de Portugal":"Mushrooms of Portugal","Identificar cogumelo (guiado)":"Identify a mushroom (guided)","Identificar":"Identify","Bíblia":"Bible","Calendário":"Calendar","Minhas":"Mine",
 "As minhas plantas":"My plants","Definições":"Settings","Localidade (meteorologia — segue o distrito)":"Location (weather — follows the district)",
-"O teu distrito (calendário)":"Your district (calendar)","Verificar atualizações":"Check for updates",
+"O teu distrito (calendário)":"Your district (calendar)","Verificar atualizações":"Check for updates","Política de privacidade":"Privacy policy","Apagar os meus dados locais":"Delete my local data","Sem conta: as tuas plantas, definições e chave Pl@ntNet ficam só neste telemóvel. Apagar remove tudo da app.":"No account: your plants, settings and Pl@ntNet key stay only on this phone. Deleting removes everything from the app.",
 "Idioma / Language":"Language / Idioma",
 "Que planta é esta?":"What plant is this?","Identificar uma planta":"Identify a plant",
 "Fotografar / escolher fotos":"Take / choose photos","Identificar foto":"Identify photo",
