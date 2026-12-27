@@ -3170,14 +3170,115 @@ function tarefasDaPlanta(minha, zonaId, mesAtual) {
    Classificação por tipo de poda (a app NÃO vê os ramos exatos numa foto:
    o guia é por espécie e época, honesto na interface). */
 var TIPOS_PODA = {
-  "pomoideas": ["macieira","pereira","marmeleiro","nespereira","pera-asiatica"],
-  "prunoideas": ["pessegueiro","ameixieira","cerejeira","damasqueiro","amendoeira","ginjeira"],
-  "citrinos": ["laranjeira","limoeiro","tangerineira","toranjeira","kumquat","clementineira","limeira"],
-  "vinha": ["videira","kiwi","maracuja"],
-  "oliveira": ["oliveira"],
-  "figueira": ["figueira","amoreira","romazeira","diospireiro","aveleira","nogueira","castanheiro","pistacio","alfarrobeira","pinheiro-manso"],
-  "arbustos-fruto": ["framboeseira","mirtilo","groselheira","amora","arando","fisalis","feijoa","goiabeira","pitanga","anona"],
-  "tropicais": ["abacateiro","mangueira","bananeira","papaeira","ananaseiro","tamareira","figueira-da-india"]
+  "roseiras": [
+    "roseira"
+  ],
+  "hortensia": [
+    "hortensia"
+  ],
+  "lavanda-alecrim": [
+    "lavanda",
+    "alecrim",
+    "tomilho",
+    "tomilho-limao",
+    "salvia",
+    "oregaos",
+    "segurelha",
+    "lucia-lima"
+  ],
+  "trepadeiras": [
+    "glicinia",
+    "buganvilia",
+    "jasmim",
+    "madressilva",
+    "clematite",
+    "hera",
+    "ipomeia",
+    "maracuja"
+  ],
+  "arbustos-ornamentais": [
+    "camelia",
+    "hibisco",
+    "azaleia",
+    "duranta",
+    "geranio"
+  ],
+  "pomoideas": [
+    "macieira",
+    "pereira",
+    "marmeleiro",
+    "nespereira",
+    "pera-asiatica"
+  ],
+  "pessegueiro": [
+    "pessegueiro"
+  ],
+  "cerejeira": [
+    "cerejeira",
+    "ginjeira"
+  ],
+  "prunoideas": [
+    "ameixieira",
+    "damasqueiro",
+    "amendoeira"
+  ],
+  "citrinos": [
+    "laranjeira",
+    "limoeiro",
+    "tangerineira",
+    "toranjeira",
+    "kumquat",
+    "clementineira",
+    "limeira"
+  ],
+  "vinha": [
+    "videira"
+  ],
+  "kiwi": [
+    "kiwi"
+  ],
+  "oliveira": [
+    "oliveira"
+  ],
+  "figueira": [
+    "figueira"
+  ],
+  "framboesa": [
+    "framboeseira",
+    "amora"
+  ],
+  "arbustos-fruto": [
+    "mirtilo",
+    "groselheira",
+    "arando",
+    "fisalis",
+    "feijoa",
+    "goiabeira",
+    "pitanga",
+    "anona"
+  ],
+  "frutos-secos": [
+    "nogueira",
+    "castanheiro",
+    "aveleira",
+    "pistacio",
+    "pinheiro-manso"
+  ],
+  "arvores-fruto": [
+    "amoreira",
+    "romazeira",
+    "diospireiro",
+    "alfarrobeira"
+  ],
+  "tropicais": [
+    "abacateiro",
+    "mangueira",
+    "bananeira",
+    "papaeira",
+    "ananaseiro",
+    "tamareira",
+    "figueira-da-india"
+  ]
 };
 function tipoPoda(planta) {
   if (!planta) return null;
@@ -3196,6 +3297,976 @@ function guiaPoda(planta, zonaId, mesAtual) {
     agora: meses.indexOf(mesAtual) >= 0,
     proximo: proximoMes(meses, mesAtual) };
 }
+/* Conteúdo específico por tipo: quando/onde/como/erros, PT+EN.
+   Roseira (poda forte) ≠ citrinos (leve) ≠ hortênsia (madeira velha)... */
+var CONTEUDO_PODA = {
+ "roseiras": {
+  "pt": {
+   "titulo": "🌹 Roseiras — poda forte, sem medo",
+   "quando": "Poda principal no fim do inverno, quando as gemas começam a inchar mas antes de abrirem (jan–mar conforme o distrito, sem geada forte). Durante a floração, só tirar flores murchas.",
+   "onde": [
+    "Tira primeiro madeira morta, doente e hastes finas como um lápis — até madeira sã e branca por dentro.",
+    "Corta as hastes velhas e lenhosas rente à base: a roseira renova-se com hastes novas e vigorosas.",
+    "Deixa 3–5 hastes fortes e bem espaçadas, em forma de vaso aberto; sai o que cruza para o centro.",
+    "Encurta cada haste para 3–5 gemas (híbridas de chá) ou 1/3–1/2 (arbustivas), sempre acima de uma gema virada para fora."
+   ],
+   "como": [
+    "Corte inclinado 5 mm acima da gema externa, para a água escorrer e o rebento crescer para fora, não para o centro.",
+    "Tesoura afiada e desinfetada; roseiras apanham doenças pelos cortes (cancro, mancha negra).",
+    "Flores murchas (deadheading): corta até à primeira folha completa de 5 folíolos — estimula nova floração. No outono pára, para a planta endurecer para o inverno."
+   ],
+   "erros": [
+    "Podar no outono/inverno cedo: estimula rebentos tenros que a geada queima.",
+    "Deixar tocos longos acima da gema: apodrecem e são porta de doenças.",
+    "Ter pena e podar pouco: roseira pouco podada = muita madeira velha, poucas flores e mais doenças."
+   ]
+  },
+  "en": {
+   "titulo": "🌹 Roses — prune hard, without fear",
+   "quando": "Main pruning in late winter as buds swell but before they open (Jan–Mar depending on district, no hard frost). In flower, only deadhead.",
+   "onde": [
+    "First remove dead, diseased wood and pencil-thin stems, back to healthy pale wood.",
+    "Cut old woody stems right at the base: roses renew from strong new stems.",
+    "Keep 3–5 strong, well-spaced stems in an open vase; out with anything crossing the centre.",
+    "Shorten each stem to 3–5 buds (hybrid teas) or by 1/3–1/2 (shrub roses), always above an outward-facing bud."
+   ],
+   "como": [
+    "Slanted cut 5 mm above the outward bud so water runs off and growth heads outward.",
+    "Sharp, disinfected secateurs; roses catch disease through cuts (canker, black spot).",
+    "Deadhead back to the first full 5-leaflet leaf to trigger more flowers; stop in autumn so the plant hardens for winter."
+   ],
+   "erros": [
+    "Pruning in autumn/early winter: soft new growth gets frost-burnt.",
+    "Leaving long stubs above the bud: they rot and invite disease.",
+    "Being timid: under-pruned roses mean old wood, few flowers, more disease."
+   ]
+  }
+ },
+ "citrinos": {
+  "pt": {
+   "titulo": "🍊 Citrinos — poda leve, quase só limpeza",
+   "quando": "Primavera, depois da colheita e passado o risco de geada. Limoeiro pode levar retoques leves várias vezes ao ano. Nunca poda forte de inverno como numa macieira.",
+   "onde": [
+    "Ramos mortos, doentes e partidos — o essencial da poda de citrinos é isto.",
+    "Rebentos do porta-enxerto: os que nascem abaixo do enxerto, no tronco/pé, com folhas diferentes — arranca rente, roubam força à copa boa.",
+    "Ramos que tocam o chão (fruto apodrece, pragas sobem) e os que cruzam a fechar o centro.",
+    "Ramos ladrões verticais muito vigorosos no interior; encurta só se sombrearem fruto."
+   ],
+   "como": [
+    "Poda leve: tirar no máximo ~15–20% da copa. A folha alimenta o fruto — citrino desfolhado não frutifica.",
+    "Cortes pequenos e limpos; em cortes grandes, protege com pasta cicatrizante.",
+    "Abre ligeiramente o centro para o sol chegar ao fruto interior e melhorar cor e doçura."
+   ],
+   "erros": [
+    "Poda forte «à roseira»: perde-se a colheita de 1–2 anos e a árvore rebenta em ladrões.",
+    "Podar antes de geadas: os cortes e rebentos novos queimam com o frio.",
+    "Deixar rebentos do porta-enxerto crescer: acabam a dominar e o fruto passa a ser o do cavalo, não o da variedade."
+   ]
+  },
+  "en": {
+   "titulo": "🍊 Citrus — light pruning, mostly cleaning",
+   "quando": "Spring, after harvest and once frost risk passes. Lemons can take light touches several times a year. Never hard winter pruning like an apple tree.",
+   "onde": [
+    "Dead, diseased and broken branches — that is most of citrus pruning.",
+    "Rootstock suckers below the graft union, with different leaves — tear off flush; they steal strength from the good canopy.",
+    "Branches touching the ground (fruit rots, pests climb) and those crossing and closing the centre.",
+    "Very vigorous vertical watersprouts inside; shorten only if they shade fruit."
+   ],
+   "como": [
+    "Prune lightly: at most ~15–20% of the canopy. Leaves feed the fruit — a stripped citrus won't crop.",
+    "Small clean cuts; protect large cuts with wound paste.",
+    "Open the centre slightly so sun reaches inner fruit, improving colour and sweetness."
+   ],
+   "erros": [
+    "Hard 'rose-style' pruning: you lose 1–2 years of crop and get a flush of watersprouts.",
+    "Pruning before frosts: cuts and new growth burn in the cold.",
+    "Letting rootstock suckers grow: they take over and fruit becomes the rootstock's, not the variety's."
+   ]
+  }
+ },
+ "pomoideas": {
+  "pt": {
+   "titulo": "🍎 Pomóideas (macieira, pereira) — proteger os esporões",
+   "quando": "Inverno em repouso (dez–fev), sem geada forte nem chuva. Retoque verde no verão só para ladrões que sombreiam o fruto.",
+   "onde": [
+    "Conserva os esporões: aqueles raminhos curtos e enrugados de 2+ anos é onde nasce a fruta — não os cortes!",
+    "Tira ramos mortos, cruzados e a crescer para dentro; abre o centro à luz.",
+    "Encurta ramos do ano vigorosos para uma gema virada para fora, para ramificar onde queres.",
+    "Rebaixa altura cortando para um ramo lateral mais baixo, nunca deixando toco vertical."
+   ],
+   "como": [
+    "Frutifica em madeira de 2+ anos: poda é sobretudo arejar e renovar devagar, não encurtar tudo.",
+    "Ladrões verticais de verão: arranca à mão em junho–julho enquanto estão tenros.",
+    "Não tires mais de 1/4 da copa por ano; poda forte = explosão de ladrões e pouca fruta."
+   ],
+   "erros": [
+    "Cortar as pontas de todos os ramos «para arrumar»: deitas fora os esporões e a colheita.",
+    "Podar forte todos os anos: a árvore responde com madeira, não com fruta.",
+    "Deixar a copa fechada e alta: fruto no interior sem sol, colheita de escada perigosa."
+   ]
+  },
+  "en": {
+   "titulo": "🍎 Pome fruit (apple, pear) — protect the spurs",
+   "quando": "Winter dormancy (Dec–Feb), no hard frost or rain. Summer touch only for watersprouts shading fruit.",
+   "onde": [
+    "Keep the spurs: those short wrinkled 2+ year twigs are where fruit is born — don't cut them off!",
+    "Remove dead, crossing and inward branches; open the centre to light.",
+    "Shorten vigorous last-year shoots to an outward bud where you want branching.",
+    "Reduce height by cutting back to a lower lateral, never leaving a vertical stub."
+   ],
+   "como": [
+    "Fruits on 2+ year wood: pruning is mostly airing and slow renewal, not shortening everything.",
+    "Summer watersprouts: pull off by hand in June–July while soft.",
+    "Never more than 1/4 of the canopy a year; hard pruning = watersprout explosion, little fruit."
+   ],
+   "erros": [
+    "Tipping every branch 'to tidy up': you throw away spurs and the crop.",
+    "Hard pruning every year: the tree answers with wood, not fruit.",
+    "Letting the canopy close and grow tall: sunless inner fruit, dangerous ladder harvests."
+   ]
+  }
+ },
+ "pessegueiro": {
+  "pt": {
+   "titulo": "🍑 Pessegueiro — poda anual forte, frutifica em madeira nova",
+   "quando": "Fim do inverno, mesmo antes da floração (fev–mar), para veres as gemas de flor e não podares com geada. Também se faz poda verde após a colheita.",
+   "onde": [
+    "Frutifica SÓ em ramos do ano anterior: renova madeira todos os anos ou ficas sem pêssegos.",
+    "Em cada ramo-mestre deixa ramos mistos vigorosos (30–50 cm) bem espaçados; tira os fracos, finos e os já frutificados e gastos.",
+    "Forma em vaso aberto: 3–4 ramos-mestres, centro livre para o sol entrar — pêssego precisa de luz para cor e açúcar.",
+    "Encurta ramos mistos longos para ~1/3, acima de gema de madeira, para equilibrar carga."
+   ],
+   "como": [
+    "Poda forte é normal e necessária: tirar 40–60% da madeira do ano não é exagero no pessegueiro.",
+    "Cortes limpos e desinfetados: prunóideas apanham doenças (crivado, moniliose) pelos cortes.",
+    "Depois, monda de frutos: deixa 1 pêssego a cada 15–20 cm, senão são muitos e pequenos."
+   ],
+   "erros": [
+    "Podar pouco «com pena»: madeira velha não frutifica, a produção foge para as pontas e a árvore envelhece depressa.",
+    "Podar no inverno profundo com chuva: goma e doenças entram pelos cortes.",
+    "Não mondar frutos: ramos partem com o peso e o calibre é miserável."
+   ]
+  },
+  "en": {
+   "titulo": "🍑 Peach — hard annual pruning, fruits on new wood",
+   "quando": "Late winter, just before blossom (Feb–Mar), so you can see flower buds and avoid frost. Green pruning after harvest also works.",
+   "onde": [
+    "Fruits ONLY on last year's wood: renew wood every year or you get no peaches.",
+    "On each scaffold keep vigorous mixed shoots (30–50 cm), well spaced; remove weak, thin and spent fruited wood.",
+    "Open vase shape: 3–4 scaffolds, centre free for sun — peaches need light for colour and sugar.",
+    "Shorten long mixed shoots by ~1/3 above a wood bud to balance the crop load."
+   ],
+   "como": [
+    "Hard pruning is normal and needed: removing 40–60% of last year's wood is not excessive for peach.",
+    "Clean disinfected cuts: stone fruit catches disease (shot hole, monilia) through wounds.",
+    "Then thin fruit: one peach every 15–20 cm, or many tiny ones."
+   ],
+   "erros": [
+    "Timid pruning: old wood doesn't fruit, production escapes to the tips and the tree ages fast.",
+    "Pruning in deep wet winter: gummosis and disease enter the cuts.",
+    "Not thinning fruit: branches snap and size is miserable."
+   ]
+  }
+ },
+ "cerejeira": {
+  "pt": {
+   "titulo": "🍒 Cerejeira/ginjeira — mínima, e no verão",
+   "quando": "Verão, logo após a colheita, com tempo seco — é quando a cerejeira cicatriza melhor e há menos doença. Evita poda de inverno.",
+   "onde": [
+    "Quase só limpeza: ramos mortos, doentes, partidos e os que cruzam a roçar.",
+    "Rebaixa altura só se necessário, cortando para lateral; cerejeira detesta cortes grandes.",
+    "Tira rebentos do pé/porta-enxerto rente ao tronco.",
+    "Encurta pontas só para conter tamanho, acima de gema virada para fora."
+   ],
+   "como": [
+    "Frutifica em esporões de madeira velha: conserva-os, como na macieira.",
+    "Poucos cortes, pequenos, em dia seco de verão; desinfeta a tesoura.",
+    "Árvore jovem: forma 3–4 ramos-mestres nos primeiros anos e depois deixa-a em paz."
+   ],
+   "erros": [
+    "Poda de inverno forte: goma, cancro bacteriano e morte de ramos — o erro clássico.",
+    "Cortes grandes no tronco: cicatrizam mal e apodrecem por dentro.",
+    "Encurtar todos os ramos: perdes esporões e a cereja desse ano."
+   ]
+  },
+  "en": {
+   "titulo": "🍒 Cherry — minimal, and in summer",
+   "quando": "Summer, right after harvest, in dry weather — when cherry heals best with least disease. Avoid winter pruning.",
+   "onde": [
+    "Almost only cleaning: dead, diseased, broken and rubbing branches.",
+    "Reduce height only if needed, cutting to a lateral; cherry hates large cuts.",
+    "Remove base/rootstock suckers flush with the trunk.",
+    "Tip back only to contain size, above an outward bud."
+   ],
+   "como": [
+    "Fruits on spurs on old wood: keep them, like apple.",
+    "Few, small cuts on a dry summer day; disinfect secateurs.",
+    "Young tree: form 3–4 scaffolds in the first years, then leave it alone."
+   ],
+   "erros": [
+    "Hard winter pruning: gummosis, bacterial canker, dying branches — the classic mistake.",
+    "Large trunk cuts: heal badly and rot inside.",
+    "Shortening every branch: you lose spurs and that year's cherries."
+   ]
+  }
+ },
+ "prunoideas": {
+  "pt": {
+   "titulo": "🍑 Ameixeira/damasqueiro/amendoeira — renovar com cuidado",
+   "quando": "Fim do inverno sem geada ou, melhor, verão após a colheita (ameixeira sobretudo). Evita inverno profundo e chuva.",
+   "onde": [
+    "Frutifica em esporões e ramos curtos de 1–2 anos: conserva os esporões, renova ramos gastos.",
+    "Tira mortos, cruzados e ladrões do centro; vaso aberto e arejado.",
+    "Encurta ramos do ano muito vigorosos para equilibrar; amendoeira aceita poda um pouco mais forte.",
+    "Rebentos do pé/porta-enxerto sempre fora, rente ao tronco."
+   ],
+   "como": [
+    "Cortes moderados, desinfetados; prunóideas são sensíveis a doenças pelos cortes.",
+    "Damasqueiro: poda mínima, como a cerejeira; ameixeira: renovação anual ligeira.",
+    "Não tires mais de 1/4 da copa por ano."
+   ],
+   "erros": [
+    "Poda forte de inverno com chuva: goma e cancro.",
+    "Cortar esporões «para limpar»: é onde nasce a fruta.",
+    "Deixar ladrões do porta-enxerto dominar a copa."
+   ]
+  },
+  "en": {
+   "titulo": "🍑 Plum/apricot/almond — renew with care",
+   "quando": "Late winter without frost or, better, summer after harvest (especially plum). Avoid deep wet winter.",
+   "onde": [
+    "Fruits on spurs and short 1–2 year shoots: keep spurs, renew spent wood.",
+    "Remove dead, crossing and central watersprouts; open airy vase.",
+    "Shorten very vigorous shoots to balance; almond takes slightly harder pruning.",
+    "Base/rootstock suckers always off, flush with trunk."
+   ],
+   "como": [
+    "Moderate disinfected cuts; stone fruit is disease-prone through wounds.",
+    "Apricot: minimal pruning like cherry; plum: light annual renewal.",
+    "Never more than 1/4 of the canopy a year."
+   ],
+   "erros": [
+    "Hard wet-winter pruning: gummosis and canker.",
+    "Cutting spurs 'to tidy': that's where fruit is born.",
+    "Letting rootstock suckers take over."
+   ]
+  }
+ },
+ "vinha": {
+  "pt": {
+   "titulo": "🍇 Videira — poda de inverno a sério, vara e polegar",
+   "quando": "Inverno em repouso total (dez–fev), antes do choro da videira (seiva a escorrer na primavera).",
+   "onde": [
+    "Sistema Guyot: deixa 1 vara longa (8–12 gemas) para frutificar e 1 polegar/talão de 2 gemas para renovar no ano seguinte.",
+    "Sistema cordão/talões: talões curtos de 2 gemas espaçados ao longo do braço permanente.",
+    "Tira toda a madeira do ano que já frutificou, sarmentos fracos e rebentos do tronco/pé.",
+    "Corta sempre 1–2 cm acima da gema que fica, sem a ferir; gemas cegas da base não contam."
+   ],
+   "como": [
+    "A videira frutifica nos rebentos do ano que nascem da madeira do ano anterior: poda é escolher essa madeira.",
+    "Equilibra carga: videira vigorosa deixa mais gemas; fraca, menos — excesso de gemas = cachos fracos e doença.",
+    "Verão: desponta, tira ladrões e desfolha leve junto aos cachos para arejar (não desnudes)."
+   ],
+   "erros": [
+    "Deixar sarmentos a mais «para ter mais uvas»: tem-se é uva fraca, ácida e doente.",
+    "Podar tarde na primavera com a videira a «chorar»: perde seiva e enfraquece.",
+    "Cortar rente à gema: seca e morre, perdes esse rebento."
+   ]
+  },
+  "en": {
+   "titulo": "🍇 Grapevine — serious winter pruning, cane and spur",
+   "quando": "Full winter dormancy (Dec–Feb), before sap bleeding in spring.",
+   "onde": [
+    "Guyot: keep 1 long cane (8–12 buds) to fruit and 1 spur of 2 buds to renew next year.",
+    "Cordon/spur system: short 2-bud spurs spaced along the permanent arm.",
+    "Remove all last-year wood that fruited, weak canes and trunk/base suckers.",
+    "Always cut 1–2 cm above the bud you keep, without wounding it; blind basal buds don't count."
+   ],
+   "como": [
+    "Grapes fruit on this year's shoots from last year's wood: pruning is choosing that wood.",
+    "Balance the load: vigorous vine, more buds; weak vine, fewer — too many buds = weak diseased bunches.",
+    "Summer: tip shoots, remove suckers, lightly clear leaves around bunches (don't strip)."
+   ],
+   "erros": [
+    "Leaving extra canes 'for more grapes': you get weak, acid, diseased grapes.",
+    "Pruning late in spring while bleeding sap: weakens the vine.",
+    "Cutting flush to the bud: it dries and dies."
+   ]
+  }
+ },
+ "kiwi": {
+  "pt": {
+   "titulo": "🥝 Kiwi — trepadeira vigorosa, poda de inverno + verão",
+   "quando": "Inverno em repouso (dez–fev) a poda principal; verão, despontar rebentos que não frutificam.",
+   "onde": [
+    "Frutifica em rebentos do ano nascidos de madeira do ano anterior, como a vinha.",
+    "Deixa varas de frutificação bem espaçadas na estrutura (pergola/arame), encurtadas para 8–12 gemas; tira as que já frutificaram e estão gastas.",
+    "Tira rebentos enrolados, cruzados e os que nascem do tronco fora do sítio.",
+    "Macho e fêmea podam-se igual; o macho pode ser podado logo após a floração."
+   ],
+   "como": [
+    "Kiwi cresce imenso: sem poda anual vira uma selva sem fruta acessível.",
+    "Verão: encurta rebentos vigorosos sem fruto para 5–6 folhas além do último fruto nos que frutificam.",
+    "Amarra as varas que ficam à estrutura, bem distribuídas à luz."
+   ],
+   "erros": [
+    "Não podar por «dar pena»: sombra total, fruta pequena e colheita impossível.",
+    "Cortar as varas do ano anterior todas: é nelas que nasce a fruta.",
+    "Podar na primavera com seiva a correr: o kiwi «chora» muito e enfraquece."
+   ]
+  },
+  "en": {
+   "titulo": "🥝 Kiwi — vigorous climber, winter + summer pruning",
+   "quando": "Winter dormancy (Dec–Feb) main prune; summer, tip non-fruiting shoots.",
+   "onde": [
+    "Fruits on this year's shoots from last year's wood, like grapevine.",
+    "Keep well-spaced fruiting canes on the structure, shortened to 8–12 buds; remove spent fruited ones.",
+    "Remove tangled, crossing shoots and misplaced trunk growth.",
+    "Male and female pruned alike; male can be pruned right after flowering."
+   ],
+   "como": [
+    "Kiwi grows hugely: without annual pruning it becomes a fruitless jungle.",
+    "Summer: shorten vigorous non-fruiting shoots; fruiting ones to 5–6 leaves beyond last fruit.",
+    "Tie kept canes to the structure, well spread to light."
+   ],
+   "erros": [
+    "Not pruning out of pity: total shade, small fruit, impossible harvest.",
+    "Cutting all last year's canes: fruit is born on them.",
+    "Spring pruning while sap flows: kiwi bleeds heavily and weakens."
+   ]
+  }
+ },
+ "oliveira": {
+  "pt": {
+   "titulo": "🫒 Oliveira — abrir a copa, de 2 em 2 anos",
+   "quando": "Fim do inverno/início da primavera (fev–abr), depois das geadas fortes e antes da floração. Tradicional de 2 em 2 anos.",
+   "onde": [
+    "Abre o centro em vaso: a luz tem de chegar ao interior — «a oliveira quer ver o dono passar por baixo».",
+    "Tira chupões/ladrões verticais vigorosos do centro e rebentos do tronco e do pé, rente.",
+    "Ramos mortos, cruzados e os que descem até ao chão ou fecham a copa.",
+    "Rebaixa e renova ramos velhos cortando para laterais mais jovens, sem deixar tocos."
+   ],
+   "como": [
+    "Frutifica em ramos do ano anterior: renova madeira sem despir a árvore.",
+    "Poda moderada: tirar ~20–25% da copa; oliveira muito podada responde com chupões e sem azeitona.",
+    "Cortes grandes cicatrizam devagar: protege com pasta e evita-os se possível."
+   ],
+   "erros": [
+    "Poda forte anual «à pessegueiro»: muita madeira nova, pouca azeitona.",
+    "Deixar chupões do pé crescer: roubam a árvore e viram outra oliveira selvagem.",
+    "Podar com geada ou chuva: doenças (tuberculose) entram pelos cortes."
+   ]
+  },
+  "en": {
+   "titulo": "🫒 Olive — open the canopy, every 2 years",
+   "quando": "Late winter/early spring (Feb–Apr), after hard frosts and before flowering. Traditionally every 2 years.",
+   "onde": [
+    "Open the centre into a vase: light must reach inside.",
+    "Remove vigorous vertical watersprouts in the centre and trunk/base suckers, flush.",
+    "Dead, crossing branches and those hanging to the ground or closing the canopy.",
+    "Lower and renew old branches cutting to younger laterals, no stubs."
+   ],
+   "como": [
+    "Fruits on last year's shoots: renew wood without stripping the tree.",
+    "Moderate pruning: ~20–25% of canopy; hard-pruned olives answer with suckers, no olives.",
+    "Large cuts heal slowly: protect with paste, avoid if possible."
+   ],
+   "erros": [
+    "Hard annual 'peach-style' pruning: lots of new wood, few olives.",
+    "Letting base suckers grow: they steal the tree.",
+    "Pruning in frost or rain: disease (olive knot) enters cuts."
+   ]
+  }
+ },
+ "figueira": {
+  "pt": {
+   "titulo": "🌳 Figueira — moderada, cuidado com a seiva",
+   "quando": "Inverno em repouso (jan–fev) ou fim do verão após a colheita. Seiva leitosa irrita a pele: luvas e manga comprida.",
+   "onde": [
+    "Tira madeira velha, ramos mortos e os que sombreiam o centro; abre a copa.",
+    "Figos de verão nascem em madeira velha e os de outono em rebentos novos (variedades bíferas): não encurtes tudo ou perdes uma das colheitas.",
+    "Rebentos do pé: tira os a mais, deixa 1–2 se quiseres renovar o tronco.",
+    "Rebaixa ramos que fogem para cima cortando para lateral; figueira aceita poda de contenção."
+   ],
+   "como": [
+    "Poda moderada; figueira responde com rebentação forte e muita folha.",
+    "Cortes grandes: protege, a madeira é macia e apodrece fácil.",
+    "Em vaso: poda mais curta no inverno para manter tamanho."
+   ],
+   "erros": [
+    "Encurtar todos os ramos: perdes os figos de verão da madeira velha.",
+    "Podar sem luvas: seiva leitosa + sol = queimaduras na pele.",
+    "Deixar rebentos do pé virar floresta: fruta inacessível e sombra total."
+   ]
+  },
+  "en": {
+   "titulo": "🌳 Fig — moderate, mind the sap",
+   "quando": "Winter dormancy (Jan–Feb) or late summer after harvest. Milky sap irritates skin: gloves and long sleeves.",
+   "onde": [
+    "Remove old wood, dead branches and those shading the centre; open the canopy.",
+    "Summer figs form on old wood, autumn figs on new shoots (bifera varieties): don't shorten everything or you lose a crop.",
+    "Base suckers: remove extras, keep 1–2 if renewing the trunk.",
+    "Lower runaway branches cutting to a lateral; fig accepts containment pruning."
+   ],
+   "como": [
+    "Moderate pruning; fig responds with strong regrowth and much leaf.",
+    "Large cuts: protect them, wood is soft and rots easily.",
+    "In a pot: prune shorter in winter to keep size."
+   ],
+   "erros": [
+    "Shortening every branch: you lose summer figs on old wood.",
+    "Pruning without gloves: milky sap + sun = skin burns.",
+    "Letting base suckers become a forest: unreachable fruit, total shade."
+   ]
+  }
+ },
+ "framboesa": {
+  "pt": {
+   "titulo": "🍓 Framboeseira/amora — hastes de 2 anos, cortar as que frutificaram",
+   "quando": "Logo após a colheita (verão/outono): as hastes que deram fruto cortam-se rente ao chão. Limpeza final no inverno.",
+   "onde": [
+    "Cada haste vive 2 anos: no 1.º cresce, no 2.º frutifica e morre. Haste castanha e seca = já deu, fora rente ao chão.",
+    "Deixa as hastes novas verdes e vigorosas: 6–8 por metro, bem espaçadas e amarradas ao suporte.",
+    "Tira hastes fracas, doentes e as que nascem fora da linha.",
+    "Amora: encurta laterais frutíferas para 2–3 gemas no inverno; framboesa remontante pode ser cortada toda rente no inverno para colheita de outono."
+   ],
+   "como": [
+    "Não encurtes pontas das hastes novas no inverno (só se muito altas): perdes fruta da ponta.",
+    "Tesoura desinfetada: doenças de haste passam de planta em planta.",
+    "Mantém a linha arejada: menos botrytis no fruto."
+   ],
+   "erros": [
+    "Deixar hastes mortas de pé: sombra, doença e confusão na colheita.",
+    "Cortar as hastes novas verdes «para arrumar»: são a colheita do próximo ano.",
+    "Deixar hastes a mais: fruto pequeno e podre no meio da selva."
+   ]
+  },
+  "en": {
+   "titulo": "🍓 Raspberry/blackberry — 2-year canes, cut the fruited ones",
+   "quando": "Right after harvest (summer/autumn): fruited canes cut flush to the ground. Final tidy in winter.",
+   "onde": [
+    "Each cane lives 2 years: grows year 1, fruits year 2, dies. Brown dry cane = done, out at ground level.",
+    "Keep new green vigorous canes: 6–8 per metre, spaced and tied to support.",
+    "Remove weak, diseased canes and those outside the row.",
+    "Blackberry: shorten fruiting laterals to 2–3 buds in winter; autumn raspberry can be cut all flush in winter for autumn crop."
+   ],
+   "como": [
+    "Don't tip new canes in winter (unless very tall): you lose tip fruit.",
+    "Disinfected secateurs: cane diseases spread plant to plant.",
+    "Keep the row airy: less grey mould on fruit."
+   ],
+   "erros": [
+    "Leaving dead canes standing: shade, disease, messy harvest.",
+    "Cutting new green canes 'to tidy': they're next year's crop.",
+    "Too many canes: small rotten fruit in a jungle."
+   ]
+  }
+ },
+ "arbustos-fruto": {
+  "pt": {
+   "titulo": "🫐 Arbustos de fruto — renovar pela base",
+   "quando": "Inverno em repouso (dez–fev). Mirtilo/groselha: poda anual ligeira; não confundir com poda forte de roseira.",
+   "onde": [
+    "Renova pela base: todos os anos tira 1/4 a 1/3 dos ramos mais velhos e grossos rente ao chão.",
+    "Deixa ramos jovens vigorosos bem espaçados; centro arejado para o fruto apanhar sol.",
+    "Groselha frutifica em madeira de 2–3 anos: conserva os ramos dessa idade, tira os de 4+ anos escuros e gastos.",
+    "Mirtilo: tira raminhos finos e fracos do interior; fruto bom nasce em madeira vigorosa do ano anterior."
+   ],
+   "como": [
+    "Pouco ou nada de encurtar pontas: a renovação é pela base, não pelas pontas.",
+    "Arando/feijoa/goiabeira: sobretudo limpeza e contenção leve após colheita.",
+    "Cortes rente ao chão, limpos, sem tocos."
+   ],
+   "erros": [
+    "Encurtar todos os ramos «em bola»: muito rebento fraco, pouco fruto.",
+    "Nunca renovar: arbusto velho, fruto pequeno só nas pontas.",
+    "Tirar os ramos novos e deixar os velhos: o contrário do que se quer."
+   ]
+  },
+  "en": {
+   "titulo": "🫐 Fruit bushes — renew from the base",
+   "quando": "Winter dormancy (Dec–Feb). Blueberry/currant: light annual pruning; not hard rose-style pruning.",
+   "onde": [
+    "Renew from the base: each year remove 1/4 to 1/3 of oldest thickest stems at ground level.",
+    "Keep vigorous young stems well spaced; airy centre so fruit gets sun.",
+    "Currant fruits on 2–3 year wood: keep that age, remove dark spent 4+ year stems.",
+    "Blueberry: remove thin weak inner twigs; good fruit comes on vigorous last-year wood."
+   ],
+   "como": [
+    "Little or no tip-shortening: renewal is from the base, not the tips.",
+    "Cranberry/feijoa/guava: mostly cleaning and light containment after harvest.",
+    "Cuts flush to ground, clean, no stubs."
+   ],
+   "erros": [
+    "Shearing into a ball: weak regrowth, little fruit.",
+    "Never renewing: old bush, small fruit only at tips.",
+    "Removing new stems and keeping old: the opposite of what's wanted."
+   ]
+  }
+ },
+ "hortensia": {
+  "pt": {
+   "titulo": "💠 Hortênsia — flores em madeira velha, cuidado!",
+   "quando": "Hortênsia comum (macrophylla) floresce em madeira do ano anterior: poda só no fim do verão após floração, ou limpeza leve na primavera. Podar forte no inverno = sem flores.",
+   "onde": [
+    "Na primavera tira só cabeças secas cortando logo acima do primeiro par de gemas gordas — é aí que estão as flores.",
+    "Tira ramos mortos e 1–2 dos mais velhos rente à base para renovar, sem despir o arbusto.",
+    "Não encurtes ramos saudáveis no inverno: cortas as gemas florais já formadas.",
+    "Exceção: hortênsia paniculata/arborescens floresce em madeira nova — essa sim, poda forte no fim do inverno."
+   ],
+   "como": [
+    "Se não sabes a espécie, assume madeira velha: limpeza mínima e observa um ano.",
+    "Flores secas no inverno protegem as gemas da geada: deixa-as até à primavera.",
+    "Ramos que tocam o chão podem enraizar: aproveita para fazer plantas novas."
+   ],
+   "erros": [
+    "Poda forte de inverno «à roseira»: o erro nº1 — arbusto verde bonito, zero flores.",
+    "Cortar cabeças secas muito abaixo na primavera: levas as gemas de flor.",
+    "Podar no outono e estimular rebentos que a geada queima."
+   ]
+  },
+  "en": {
+   "titulo": "💠 Hydrangea — flowers on old wood, careful!",
+   "quando": "Common hydrangea (macrophylla) flowers on last year's wood: prune only late summer after flowering, or light spring tidy. Hard winter pruning = no flowers.",
+   "onde": [
+    "In spring remove only dried heads just above the first pair of fat buds — the flowers are there.",
+    "Remove dead stems and 1–2 oldest at the base to renew, without stripping the bush.",
+    "Don't shorten healthy stems in winter: you cut already-formed flower buds.",
+    "Exception: paniculata/arborescens flower on new wood — those get hard late-winter pruning."
+   ],
+   "como": [
+    "If unsure of species, assume old wood: minimal tidy and observe a year.",
+    "Dried winter heads protect buds from frost: leave until spring.",
+    "Stems touching ground can root: free new plants."
+   ],
+   "erros": [
+    "Hard winter 'rose-style' pruning: mistake #1 — nice green bush, zero flowers.",
+    "Cutting dried heads too low in spring: you take the flower buds.",
+    "Autumn pruning stimulating frost-tender growth."
+   ]
+  }
+ },
+ "lavanda-alecrim": {
+  "pt": {
+   "titulo": "💜 Lavanda/alecrim e mediterrânicas — nunca madeira velha",
+   "quando": "Após a floração (lavanda: fim do verão) e retoque leve na primavera. Nunca no inverno profundo nem com geada.",
+   "onde": [
+    "Corta só crescimento verde e hastes floridas: forma uma almofada arredondada tirando 1/3 do verde novo.",
+    "NUNCA cortes até à madeira velha castanha e sem folhas: lavanda/alecrim não rebentam dela e fica um buraco morto.",
+    "Alecrim para uso culinário: colher pontas regularmente já é a poda; contém o tamanho aos poucos.",
+    "Tira partes secas e mortas do interior para arejar."
+   ],
+   "como": [
+    "Pouco e muitas vezes é melhor que muito de uma vez.",
+    "Planta velha e lenhosa por baixo é normal: disfarça com plantas novas à volta, não com poda radical.",
+    "Tomilho/orégãos/sálvia: corte leve após floração, sempre acima de folhas verdes."
+   ],
+   "erros": [
+    "Poda forte até ao tronco «para rejuvenescer»: mata a planta ou deixa-a deformada para sempre.",
+    "Podar no outono/inverno: rebentos tenros queimam com geada e a planta enfraquece.",
+    "Deixar sem podar anos: abre-se ao meio, lenhosa e feia — mantém a almofada todos os anos."
+   ]
+  },
+  "en": {
+   "titulo": "💜 Lavender/rosemary & Mediterranean herbs — never old wood",
+   "quando": "After flowering (lavender: late summer) and a light spring tidy. Never deep winter or frost.",
+   "onde": [
+    "Cut only green growth and flowered stems: shape a rounded cushion removing 1/3 of new green.",
+    "NEVER cut into old brown leafless wood: lavender/rosemary don't resprout from it — dead hole forever.",
+    "Rosemary for cooking: regular tip harvesting is the pruning; contain size gradually.",
+    "Remove dry dead parts inside for airflow."
+   ],
+   "como": [
+    "Little and often beats a lot at once.",
+    "Old woody base is normal: disguise with new plants around, not radical pruning.",
+    "Thyme/oregano/sage: light cut after flowering, always above green leaves."
+   ],
+   "erros": [
+    "Hard pruning to the trunk 'to rejuvenate': kills or permanently deforms the plant.",
+    "Autumn/winter pruning: soft growth frost-burns, plant weakens.",
+    "No pruning for years: splits open, woody and ugly — keep the cushion yearly."
+   ]
+  }
+ },
+ "trepadeiras": {
+  "pt": {
+   "titulo": "🌿 Trepadeiras — depende de quando florescem",
+   "quando": "Regra de ouro: floresce na primavera (madeira velha) → poda logo após florir. Floresce no verão (madeira nova) → poda no fim do inverno.",
+   "onde": [
+    "Glicínia: verão encurta rebentos longos para 5–6 folhas; inverno encurta esses para 2–3 gemas — é assim que se fazem esporões de flor.",
+    "Buganvília/jasmim/madressilva: contenção após floração, tira ramos mortos e os que fogem do suporte.",
+    "Clematite: se floresce cedo, só limpeza; se floresce tarde, corta forte no fim do inverno para 30 cm.",
+    "Maracujá: renova laterais frutíferas, tira madeira gasta e mantém a cortina arejada no suporte."
+   ],
+   "como": [
+    "Amarra e guia rebentos novos enquanto estão flexíveis; não forces madeira velha.",
+    "Tira crescimento que entra em telhas/calhas ou estrangula outras plantas.",
+    "Hera: contenção com tesoura quando quiseres, sem deixar agarrar a árvores fracas."
+   ],
+   "erros": [
+    "Podar glicínia forte na primavera: cortas as gemas de flor e ficas sem cachos.",
+    "Deixar trepadeira sem contenção anos: peso parte suportes e sufoca o que está por baixo.",
+    "Cortar tudo rente «para recomeçar» sem saber se rebenta da base."
+   ]
+  },
+  "en": {
+   "titulo": "🌿 Climbers — depends when they flower",
+   "quando": "Golden rule: spring flowers (old wood) → prune right after flowering. Summer flowers (new wood) → prune late winter.",
+   "onde": [
+    "Wisteria: summer shorten long shoots to 5–6 leaves; winter shorten those to 2–3 buds — that's how flower spurs are made.",
+    "Bougainvillea/jasmine/honeysuckle: contain after flowering, remove dead and runaway stems.",
+    "Clematis: early flowering, tidy only; late flowering, cut hard late winter to 30 cm.",
+    "Passion fruit: renew fruiting laterals, remove spent wood, keep curtain airy on support."
+   ],
+   "como": [
+    "Tie and guide new shoots while flexible; don't force old wood.",
+    "Remove growth entering tiles/gutters or strangling other plants.",
+    "Ivy: shear to contain anytime; don't let it grip weak trees."
+   ],
+   "erros": [
+    "Hard spring wisteria pruning: you cut flower buds, no racemes.",
+    "Years without containment: weight breaks supports, smothers what's beneath.",
+    "Cutting everything flush 'to restart' without knowing if it resprouts."
+   ]
+  }
+ },
+ "arbustos-ornamentais": {
+  "pt": {
+   "titulo": "🌺 Arbustos ornamentais — depois da floração",
+   "quando": "Primavera a florir (camélia, azaleia) → poda logo após florir. Verão a florir (hibisco, duranta) → fim do inverno.",
+   "onde": [
+    "Tira ramos mortos, cruzados e os que fecham o centro; forma natural, não bola de jardim francês.",
+    "Camélia/azaleia: só contenção leve e tirar flores murchas; gemas do próximo ano formam-se no verão.",
+    "Hibisco: encurta ramos do ano em 1/3 no fim do inverno — floresce em madeira nova.",
+    "Gerânio: belisca pontas e tira flores murchas com haste para continuar a florir."
+   ],
+   "como": [
+    "Renova arbusto velho tirando 1–2 ramos velhos pela base por ano, não tudo de uma vez.",
+    "Corta acima de gema virada para fora para manter forma aberta.",
+    "Seiva/pele: loendro e afins são tóxicos — luvas e não queimar restos."
+   ],
+   "erros": [
+    "Podar camélia/azaleia no inverno: cortas as gemas florais já prontas.",
+    "Cortar em bola apertada: interior morto e floração só na casca.",
+    "Poda forte de uma vez em arbusto velho: pode não rebentar."
+   ]
+  },
+  "en": {
+   "titulo": "🌺 Ornamental shrubs — after flowering",
+   "quando": "Spring flowering (camellia, azalea) → prune right after flowering. Summer flowering (hibiscus, duranta) → late winter.",
+   "onde": [
+    "Remove dead, crossing and centre-closing branches; natural shape, not a tight ball.",
+    "Camellia/azalea: light containment and deadheading only; next year's buds form in summer.",
+    "Hibiscus: shorten last-year shoots by 1/3 in late winter — flowers on new wood.",
+    "Geranium: pinch tips and remove spent flower stalks to keep blooming."
+   ],
+   "como": [
+    "Renew old shrubs removing 1–2 old stems at base per year, not all at once.",
+    "Cut above outward bud to keep open shape.",
+    "Toxic shrubs (oleander etc.): gloves, don't burn prunings."
+   ],
+   "erros": [
+    "Winter pruning camellia/azalea: you cut ready flower buds.",
+    "Shearing into a tight ball: dead interior, flowers only on shell.",
+    "One hard cut on an old shrub: may not resprout."
+   ]
+  }
+ },
+ "frutos-secos": {
+  "pt": {
+   "titulo": "🌰 Frutos secos — poda mínima e de formação",
+   "quando": "Inverno em repouso para aveleira; nogueira/castanheiro preferem fim do verão/início outono (menos «choro» de seiva e doença).",
+   "onde": [
+    "Formação nos primeiros anos: tronco direito e 3–5 ramos-mestres bem espaçados; depois, quase só limpeza.",
+    "Tira ramos mortos, cruzados, ladrões do tronco e rebentos do pé (aveleira: deixa 6–8 hastes, tira o resto dos rebentos).",
+    "Nogueira: evita cortes grandes — cicatrizam mal e apodrecem; rebaixa só para lateral.",
+    "Pinheiro-manso: só tirar ramos mortos/baixos; a forma em guarda-sol faz-se sozinha."
+   ],
+   "como": [
+    "São árvores de vida longa: cada corte grande é uma ferida para décadas.",
+    "Aveleira frutifica em madeira de 2+ anos: renova hastes velhas pela base aos poucos.",
+    "Desinfeta ferramentas entre árvores, sobretudo castanheiro (doença da tinta/cancro)."
+   ],
+   "erros": [
+    "Poda forte anual: madeira em vez de fruto e feridas que apodrecem.",
+    "Cortar nogueira no fim do inverno: «chora» seiva e enfraquece.",
+    "Deixar aveleira virar moita de 20 hastes: avelãs pequenas e sombra."
+   ]
+  },
+  "en": {
+   "titulo": "🌰 Nut trees — minimal, formative pruning",
+   "quando": "Winter dormancy for hazel; walnut/chestnut prefer late summer/early autumn (less sap bleeding and disease).",
+   "onde": [
+    "Train in early years: straight trunk, 3–5 spaced scaffolds; afterwards almost only cleaning.",
+    "Remove dead, crossing, trunk watersprouts and base suckers (hazel: keep 6–8 stems, remove rest).",
+    "Walnut: avoid large cuts — heal badly, rot; lower only to a lateral.",
+    "Stone pine: only dead/low branches; umbrella shape forms itself."
+   ],
+   "como": [
+    "Long-lived trees: each large cut is a wound for decades.",
+    "Hazel fruits on 2+ year wood: renew old stems from base gradually.",
+    "Disinfect tools between trees, especially chestnut (ink disease/canker)."
+   ],
+   "erros": [
+    "Hard annual pruning: wood instead of nuts, rotting wounds.",
+    "Late-winter walnut pruning: bleeds sap, weakens.",
+    "Hazel becoming a 20-stem thicket: small nuts, shade."
+   ]
+  }
+ },
+ "arvores-fruto": {
+  "pt": {
+   "titulo": "🌳 Amoreira/romãzeira/diospireiro — moderada e arejada",
+   "quando": "Inverno em repouso (romãzeira/diospireiro) ou fim do verão; amoreira aceita poda forte de contenção no inverno.",
+   "onde": [
+    "Tira mortos, cruzados, ladrões do centro e rebentos do pé — romãzeira rebenta muito da base, controla.",
+    "Diospireiro frutifica nas pontas de rebentos novos: não encurtes todas as pontas ou perdes o fruto.",
+    "Amoreira: pode ser rebaixada/poda em cabeça para conter tamanho e facilitar colheita.",
+    "Abre a copa à luz; fruto no interior sem sol não amadurece bem."
+   ],
+   "como": [
+    "Poda moderada anual ou de 2 em 2 anos chega.",
+    "Cortes grandes protegidos; madeira de amoreira/alfarrobeira é dura, serrote afiado.",
+    "Alfarrobeira: quase só limpeza, cresce devagar e cada ramo conta."
+   ],
+   "erros": [
+    "Encurtar pontas do diospireiro «para arrumar»: fruta vai-se com as pontas.",
+    "Deixar rebentos da base da romãzeira dominar: vira moita sem fruta boa.",
+    "Cortes enormes sem proteção: apodrecimento do tronco."
+   ]
+  },
+  "en": {
+   "titulo": "🌳 Mulberry/pomegranate/persimmon — moderate and airy",
+   "quando": "Winter dormancy (pomegranate/persimmon) or late summer; mulberry takes hard containment in winter.",
+   "onde": [
+    "Remove dead, crossing, central watersprouts and base suckers — pomegranate suckers a lot, control it.",
+    "Persimmon fruits at tips of new shoots: don't tip everything or lose fruit.",
+    "Mulberry can be headed back to contain size and ease harvest.",
+    "Open canopy to light; shaded inner fruit ripens poorly."
+   ],
+   "como": [
+    "Moderate pruning yearly or every 2 years is enough.",
+    "Protect large cuts; mulberry/carob wood is hard, sharp saw.",
+    "Carob: almost only cleaning, grows slowly, every branch counts."
+   ],
+   "erros": [
+    "Tipping persimmon 'to tidy': fruit goes with the tips.",
+    "Letting pomegranate base suckers dominate: thicket, poor fruit.",
+    "Huge unprotected cuts: trunk rot."
+   ]
+  }
+ },
+ "tropicais": {
+  "pt": {
+   "titulo": "🥭 Tropicais/subtropicais — leve, após colheita, sem geada",
+   "quando": "Após a colheita e com tempo quente e seco, sem geada prevista. Nunca poda forte de inverno como árvores de folha caduca.",
+   "onde": [
+    "Só limpeza e formação: mortos, cruzados, ramos que tocam o chão e ladrões que fecham a copa.",
+    "Abacateiro/mangueira: rebaixa altura cortando para laterais; protege tronco e ramos expostos do sol forte após poda.",
+    "Bananeira não se poda: corta-se o pseudotronco que já deu cacho rente ao chão e deixa-se 1 filho sucessor.",
+    "Ananaseiro/tamareira/figueira-da-índia: tirar folhas/palmas velhas e mortas com luvas; sem poda de ramos."
+   ],
+   "como": [
+    "Poda leve: folha é a fábrica da planta tropical, que não tem repouso de inverno a sério.",
+    "Cortes grandes protegidos com pasta; humidade tropical apodrece feridas depressa.",
+    "Em vaso/interior: contenção leve na primavera, quando rebenta."
+   ],
+   "erros": [
+    "Poda forte antes de geada: mata rebentos e pode matar a planta.",
+    "Desfolhar abacateiro/mangueira: queimadura solar na casca e sem fruta.",
+    "Deixar pseudotroncos mortos da bananeira: pragas e doença para os filhos."
+   ]
+  },
+  "en": {
+   "titulo": "🥭 Tropical/subtropical — light, after harvest, no frost",
+   "quando": "After harvest in warm dry weather, no frost forecast. Never hard winter pruning like deciduous trees.",
+   "onde": [
+    "Cleaning and shaping only: dead, crossing, ground-touching branches and canopy-closing watersprouts.",
+    "Avocado/mango: lower height cutting to laterals; protect exposed trunk/branches from strong sun after pruning.",
+    "Banana isn't pruned: cut the fruited pseudostem flush to ground, keep 1 successor sucker.",
+    "Pineapple/date palm/prickly pear: remove old dead leaves/pads with gloves; no branch pruning."
+   ],
+   "como": [
+    "Prune lightly: leaves are the tropical plant's factory, no true winter rest.",
+    "Protect large cuts with paste; tropical humidity rots wounds fast.",
+    "In pot/indoors: light containment in spring as it grows."
+   ],
+   "erros": [
+    "Hard pruning before frost: kills shoots, may kill plant.",
+    "Stripping avocado/mango: sunburnt bark, no fruit.",
+    "Leaving dead banana pseudostems: pests and disease for suckers."
+   ]
+  }
+ },
+ "fruteira": {
+  "pt": {
+   "titulo": "🌳 Fruteira — copa arejada e renovação",
+   "quando": "Inverno em repouso ou após colheita, conforme a espécie; sem geada forte nem chuva.",
+   "onde": [
+    "Mortos, doentes, cruzados e ladrões do centro primeiro.",
+    "Abre a copa à luz e mantém altura alcançável para colher sem escada perigosa.",
+    "Renova madeira de frutificação aos poucos, cortando para laterais jovens.",
+    "Rebentos do pé/porta-enxerto sempre fora, rente ao tronco, antes que dominem."
+   ],
+   "como": [
+    "Não tires mais de 1/4 da copa por ano.",
+    "Cortes limpos acima de gema virada para fora; ramos grossos em 3 cortes.",
+    "Desinfeta a tesoura entre árvores."
+   ],
+   "erros": [
+    "Poda forte sem saber onde frutifica a espécie: podes cortar a colheita.",
+    "Deixar copa fechada e alta demais, fruto interior sem sol.",
+    "Tocos longos que apodrecem e chamam doenças."
+   ]
+  },
+  "en": {
+   "titulo": "🌳 Fruit tree — airy canopy and renewal",
+   "quando": "Winter dormancy or after harvest depending on species; no hard frost or rain.",
+   "onde": [
+    "Dead, diseased, crossing and central watersprouts first.",
+    "Open canopy to light, keep harvestable height without dangerous ladders.",
+    "Renew fruiting wood gradually, cutting to young laterals.",
+    "Base/rootstock suckers always off, flush with the trunk, before they dominate."
+   ],
+   "como": [
+    "Never more than 1/4 of canopy a year.",
+    "Clean cuts above outward bud; thick branches in 3 cuts.",
+    "Disinfect secateurs between trees."
+   ],
+   "erros": [
+    "Hard pruning without knowing where species fruits: you may cut the crop.",
+    "Closed, over-tall canopy with shaded inner fruit.",
+    "Long stubs left to rot and invite disease."
+   ]
+  }
+ },
+ "flora": {
+  "pt": {
+   "titulo": "🇵🇹 Flora autóctone — em geral, não podar",
+   "quando": "Sem época de poda: só intervenção mínima quando há perigo ou ramo morto. Sobreiro/azinheira têm proteção legal.",
+   "onde": [
+    "Só ramos mortos, partidos ou perigosos sobre caminhos/casas.",
+    "Rebentos que ameacem caminhos podem ser contidos; o resto fica para a fauna.",
+    "Sobreiro: descortiçamento é trabalho especializado e regulado, não é poda caseira.",
+    "Medronheiro/murta/esteva: contenção leve após floração/fruto se mesmo necessário."
+   ],
+   "como": [
+    "Plantas autóctones estão adaptadas: a melhor poda é quase nenhuma.",
+    "Se houver corte relevante em sobreiro/azinheira, confirma autorização (ICNF) antes.",
+    "Deixa madeira morta segura de pé quando possível: abrigo para aves e insetos."
+   ],
+   "erros": [
+    "«Limpar» flora como jardim: destrói habitat e enfraquece plantas protegidas.",
+    "Cortar sobreiro/azinheira sem autorização: infração legal.",
+    "Podar em época de nidificação sem verificar ninhos."
+   ]
+  },
+  "en": {
+   "titulo": "🇵🇹 Native flora — generally, don't prune",
+   "quando": "No pruning season: minimal intervention only for danger or dead wood. Cork/holm oak are legally protected.",
+   "onde": [
+    "Only dead, broken or dangerous branches over paths/houses.",
+    "Shoots threatening paths can be contained; rest stays for wildlife.",
+    "Cork oak stripping is specialised regulated work, not home pruning.",
+    "Strawberry tree/myrtle/rockrose: light containment after flower/fruit if truly needed."
+   ],
+   "como": [
+    "Native plants are adapted: best pruning is almost none.",
+    "Major cork/holm oak cuts: check authorisation (ICNF) first.",
+    "Leave safe standing deadwood when possible: shelter for birds/insects."
+   ],
+   "erros": [
+    "'Tidying' native flora like a garden: destroys habitat, weakens protected plants.",
+    "Cutting cork/holm oak without authorisation: legal offence.",
+    "Pruning in nesting season without checking nests."
+   ]
+  }
+ },
+ "ornamental": {
+  "pt": {
+   "titulo": "🌸 Ornamental — flores de primavera vs verão",
+   "quando": "Floresce na primavera (madeira velha) → poda após florir. Floresce no verão (madeira nova) → fim do inverno.",
+   "onde": [
+    "Tira flores murchas (deadheading) para prolongar floração e evitar sementes a mais.",
+    "Mortos, doentes e ramos que estragam a forma; corta acima de gema virada para fora.",
+    "Perenes herbáceas: corta hastes secas no fim do inverno antes da rebentação.",
+    "Interior: só folhas mortas e pontas para ramificar; sem poda forte."
+   ],
+   "como": [
+    "Pouco e com frequência mantém forma e flores.",
+    "Não podes no outono plantas sensíveis à geada: rebentos tenros queimam.",
+    "Suculentas/cactos: quase nada, só partes mortas com luvas."
+   ],
+   "erros": [
+    "Podar forte na época errada e cortar as gemas florais.",
+    "Cortar em bola apertada sem arejar o centro: doenças.",
+    "Deixar flores murchas a fazer semente quando queres mais flores."
+   ]
+  },
+  "en": {
+   "titulo": "🌸 Ornamental — spring vs summer flowers",
+   "quando": "Spring flowering (old wood) → prune after flowering. Summer flowering (new wood) → late winter.",
+   "onde": [
+    "Deadhead spent flowers to prolong bloom and limit seed.",
+    "Dead, diseased and shape-spoiling stems; cut above outward bud.",
+    "Herbaceous perennials: cut dry stems late winter before regrowth.",
+    "Indoor: dead leaves and tip-pinching only; no hard pruning."
+   ],
+   "como": [
+    "Little and often keeps shape and flowers.",
+    "Don't autumn-prune frost-sensitive plants: soft growth burns.",
+    "Succulents/cacti: almost nothing, dead parts with gloves."
+   ],
+   "erros": [
+    "Hard pruning at wrong time, cutting flower buds.",
+    "Tight ball shearing without airing centre: disease.",
+    "Leaving spent flowers to seed when you want more blooms."
+   ]
+  }
+ },
+ "leve": {
+  "pt": {
+   "titulo": "✂️ Poda leve — limpeza e colheita",
+   "quando": "Durante o crescimento, aos poucos; ervas aromáticas podam-se colhendo.",
+   "onde": [
+    "Tira folhas/ramos mortos, doentes ou a sombrear, sem despir a planta.",
+    "Belisca pontas para ramificar (manjericão, hortelã) e atrasa floração quando queres folhas.",
+    "Flores murchas fora para prolongar produção.",
+    "Hortelã e invasoras: contém raízes/estolhos, não só a parte aérea."
+   ],
+   "como": [
+    "Colher regularmente é a melhor poda das ervas.",
+    "Nunca tirar mais de 1/3 da planta de uma vez.",
+    "Tesoura limpa para não passar doenças."
+   ],
+   "erros": [
+    "Corte radical até à base em plantas que não rebentam de madeira velha.",
+    "Deixar florir e semear quando o objetivo são folhas: sabor cai.",
+    "Despir a planta no calor forte: stress e queimadura."
+   ]
+  },
+  "en": {
+   "titulo": "✂️ Light pruning — cleaning and harvesting",
+   "quando": "During growth, little by little; herbs are pruned by harvesting.",
+   "onde": [
+    "Remove dead, diseased or shading growth without stripping the plant.",
+    "Pinch tips to branch (basil, mint) and delay flowering when you want leaves.",
+    "Spent flowers off to prolong production.",
+    "Mint and invaders: contain roots/runners, not just top growth."
+   ],
+   "como": [
+    "Regular harvesting is the best herb pruning.",
+    "Never take more than 1/3 at once.",
+    "Clean secateurs to avoid spreading disease."
+   ],
+   "erros": [
+    "Radical cut to base on plants that don't resprout from old wood.",
+    "Letting it flower/seed when leaves are the goal: flavour drops.",
+    "Stripping in strong heat: stress and scorch."
+   ]
+  }
+ }
+};
 
 /* ---------------- NOTIFICAÇÕES DE TAREFAS ----------------
    Lógica pura/testável: próxima ocorrência diária à hora escolhida e
@@ -3337,7 +4408,8 @@ return {
   alertasTempo: alertasTempo, possoHoje: possoHoje,
   analisarPlantNet: analisarPlantNet, dicaDistincao: dicaDistincao,
   proximoMes: proximoMes, tarefasDaPlanta: tarefasDaPlanta,
-  tipoPoda: tipoPoda, guiaPoda: guiaPoda,
+  tipoPoda: tipoPoda, guiaPoda: guiaPoda, TIPOS_PODA: TIPOS_PODA,
+  CONTEUDO_PODA: CONTEUDO_PODA,
   proximaHoraNotificacao: proximaHoraNotificacao,
   planoNotificacao: planoNotificacao,
   pontuarCogumelo: pontuarCogumelo, identificarCogumelos: identificarCogumelos,
@@ -5010,7 +6082,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.14.1";
+var VERSAO_APP = "0.14.2";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -5083,32 +6155,6 @@ function verificarAtualizacoes(manual) {
 var MESES_EN_PODA = ["January","February","March","April","May","June","July",
   "August","September","October","November","December"];
 function nomeMesPoda(m) { return L(BV.MESES[m-1], MESES_EN_PODA[m-1]); }
-var PODA_TIPOS = {
-  "pomoideas": ["🍎 Pomóideas (macieira, pereira…): frutifica em esporões e ramos de 2+ anos — conserva os esporões, encurta ramos do ano e abre o centro à luz. Poda de inverno em repouso; retoque verde no verão só para ramos ladrões.",
-                "🍎 Pome fruit (apple, pear…): fruits on spurs and 2+ year wood — keep the spurs, shorten last year's shoots and open the centre to light. Prune in winter dormancy; summer only for watersprouts."],
-  "prunoideas": ["🍑 Prunóideas (pessegueiro, ameixeira…): frutifica sobretudo em ramos do ano anterior — renova madeira todos os anos, vaso aberto, e evita cortes grandes no inverno profundo (goma/doenças); muitos podam logo após a colheita ou no fim do inverno sem geada.",
-                 "🍑 Stone fruit (peach, plum…): fruits mainly on last year's wood — renew wood every year, open vase shape, avoid big cuts in deep winter (gummosis/disease); many prune right after harvest or in late winter without frost."],
-  "citrinos": ["🍊 Citrinos: poda leve e só de limpeza — ramos mortos, cruzados, rebentos do porta-enxerto e ramos que tocam o chão. Nunca desfolhes muito: a folha alimenta o fruto. Melhor na primavera, depois do risco de geada.",
-               "🍊 Citrus: light pruning only — dead, crossing branches, rootstock suckers and branches touching the ground. Never strip much foliage: leaves feed the fruit. Best in spring, after frost risk."],
-  "vinha": ["🍇 Vinha/trepadeiras de fruto: poda de inverno rigorosa deixando varas/talões conforme o sistema (Guyot/cordão); no verão, desponta e desfolha leve junto aos cachos. Corta sempre acima de uma gema bem formada.",
-            "🍇 Grapevine/fruiting climbers: hard winter pruning leaving canes/spurs per system (Guyot/cordon); in summer, tip shoots and lightly clear leaves around bunches. Always cut above a well-formed bud."],
-  "oliveira": ["🫒 Oliveira: poda de 2 em 2 anos, copa arejada em vaso, elimina rebentos do tronco/pé (ladrões) e ramos verticais vigorosos no centro. Evita cortes muito grandes; a oliveira responde com muita rebentação.",
-               "🫒 Olive: prune every 2 years, airy vase canopy, remove trunk/base suckers and vigorous vertical shoots in the centre. Avoid very large cuts; olives respond with heavy regrowth."],
-  "figueira": ["🌳 Figueira e semelhantes: poda moderada no repouso, retira madeira velha e ramos que sombreiam; figueira frutifica em ramos novos e velhos conforme a variedade — não encurtes tudo.",
-               "🌳 Fig and similar: moderate dormant pruning, remove old wood and shading branches; figs fruit on new and old wood depending on variety — don't shorten everything."],
-  "arbustos-fruto": ["🫐 Arbustos de fruto: renova pela base — todos os anos retira 1/4 a 1/3 das canas/ramos mais velhos rente ao chão e deixa os novos vigorosos. Pouco ou nada de encurtar pontas.",
-                     "🫐 Fruit bushes: renew from the base — each year remove 1/4 to 1/3 of the oldest canes at ground level and keep vigorous new ones. Little or no tip-shortening."],
-  "tropicais": ["🥭 Tropicais/subtropicais: poda leve de formação e limpeza após a colheita, sem geada prevista; protege cortes grandes e evita podar em plena floração/frutificação.",
-                "🥭 Tropical/subtropical: light shaping and cleaning after harvest, with no frost forecast; protect large cuts and avoid pruning in full flower/fruit."],
-  "fruteira": ["🌳 Fruteira: forma copa arejada, renova madeira de frutificação e mantém altura alcançável para colher sem escada perigosa.",
-               "🌳 Fruit tree: shape an airy canopy, renew fruiting wood and keep a height you can harvest without a dangerous ladder."],
-  "flora": ["🇵🇹 Flora autóctone: em geral NÃO podar — só retirar ramos mortos/perigosos e rebentos que ameacem caminhos. Sobreiro/azinheira têm proteção legal: cortes relevantes podem precisar de autorização.",
-            "🇵🇹 Native flora: generally do NOT prune — only dead/dangerous branches and shoots threatening paths. Cork/holm oak are legally protected: major cuts may need authorisation."],
-  "ornamental": ["🌸 Ornamental: poda depois da floração nas que florescem na primavera; as de verão podam-se no fim do inverno. Retira flores murchas para prolongar a floração.",
-                 "🌸 Ornamental: prune after flowering for spring bloomers; summer bloomers in late winter. Deadhead to prolong flowering."],
-  "leve": ["✂️ Poda leve: retira folhas/ramos mortos, doentes ou a sombrear, sem desfolhar a planta.",
-           "✂️ Light pruning: remove dead, diseased or shading growth without stripping the plant."]
-};
 function abrirGuiaPoda(id) {
   var p = BV.plantaPorId(id);
   if (!p) return;
@@ -5135,23 +6181,20 @@ function abrirGuiaPoda(id) {
     "<h3>🗓️ " + L("Quando podar", "When to prune") + "</h3>" +
     "<p><b>" + quando + "</b> <span class='suave pequeno'>(" +
       esc(BV.zonaPorId(defs.zona).nome) + ")</span></p><p>" + estado + "</p>" +
-    "<h3>🌿 " + L("Para esta espécie", "For this species") + "</h3><p>" +
-      esc(L(PODA_TIPOS[g.tipo][0], PODA_TIPOS[g.tipo][1])) + "</p>" +
-    "<h3>🎯 " + L("Onde cortar — por esta ordem", "Where to cut — in this order") + "</h3><ol class='passos'>" +
-    "<li>" + L("<b>Mortos, doentes e partidos</b> — sempre primeiro, até madeira sã.", "<b>Dead, diseased and broken</b> — always first, back to healthy wood.") + "</li>" +
-    "<li>" + L("<b>Cruzados e a roçar</b> — fica o melhor orientado, sai o que fere o outro.", "<b>Crossing and rubbing</b> — keep the better-placed one, remove the one causing wounds.") + "</li>" +
-    "<li>" + L("<b>Ladrões verticais</b> no centro e rebentos do tronco/pé.", "<b>Vertical watersprouts</b> in the centre and trunk/base suckers.") + "</li>" +
-    "<li>" + L("<b>Para dentro</b> — ramos a fechar o centro; a copa deve deixar passar luz e ar (um pássaro devia conseguir atravessá-la).", "<b>Inward growers</b> — branches closing the centre; light and air should pass through the canopy.") + "</li>" +
-    "<li>" + L("Encurta só onde queres <b>ramificar</b>: corte 5 mm acima de uma gema virada para fora, ligeiramente inclinado, sem deixar toco.", "Shorten only where you want <b>branching</b>: cut 5 mm above an outward-facing bud, slightly slanted, leaving no stub.") + "</li></ol>" +
-    "<h3>🛠️ " + L("Como cortar", "How to cut") + "</h3><ul style='padding-left:18px'>" +
-    "<li>" + L("Tesoura/serrote <b>afiados e desinfetados</b> (álcool 70% ou lixívia diluída), sobretudo entre árvores doentes e sãs.", "Sharp, <b>disinfected</b> secateurs/saw (70% alcohol or diluted bleach), especially between diseased and healthy trees.") + "</li>" +
-    "<li>" + L("Ramos grossos: <b>3 cortes</b> (entalhe por baixo, corte por cima a deixar toco, acabamento no colo do ramo) para não rasgar a casca.", "Thick branches: <b>3 cuts</b> (undercut, top cut leaving a stub, finish at the branch collar) so bark doesn't tear.") + "</li>" +
-    "<li>" + L("Não tires mais de <b>1/3 da copa</b> num ano; árvore fraca ou velha, menos ainda.", "Never remove more than <b>1/3 of the canopy</b> in a year; less for weak or old trees.") + "</li>" +
-    "<li>" + L("<b>Formação</b> (anos 1–3): escolhe 3–5 ramos-mestres bem espaçados e um líder ou vaso aberto. <b>Manutenção</b>: só limpeza, luz e renovação.", "<b>Training</b> (years 1–3): choose 3–5 well-spaced scaffold branches, leader or open vase. <b>Maintenance</b>: cleaning, light and renewal only.") + "</li>" +
-    "<li>" + L("Dia seco, sem geada nem chuva; não podes com a árvore em stress hídrico ou logo após transplante.", "Dry day, no frost or rain; don't prune a drought-stressed or freshly transplanted tree.") + "</li></ul>" +
-    '<div class="aviso">⚠️ ' + L(
-      "Escadas e motosserras: segurança primeiro — ramos altos ou perto de cabos elétricos são trabalho para profissional. Queima/composta restos doentes longe do pomar, não os deixes no chão.",
-      "Ladders and chainsaws: safety first — high branches or near power lines are a professional's job. Burn/compost diseased prunings away from the orchard.") + "</div>" +
+    (function () {
+      var c = (BV.CONTEUDO_PODA[g.tipo] || BV.CONTEUDO_PODA.leve)[L("pt", "en")];
+      function lista(itens, tag) {
+        return "<" + tag + " class='passos'>" + itens.map(function (i) {
+          return "<li>" + esc(i) + "</li>"; }).join("") + "</" + tag + ">";
+      }
+      return "<h3>" + esc(c.titulo) + "</h3><p>" + esc(c.quando) + "</p>" +
+        "<h3>🎯 " + L("Onde cortar", "Where to cut") + "</h3>" + lista(c.onde, "ol") +
+        "<h3>🛠️ " + L("Como cortar", "How to cut") + "</h3>" + lista(c.como, "ul") +
+        "<h3>🚫 " + L("Erros a evitar", "Mistakes to avoid") + "</h3>" + lista(c.erros, "ul");
+    })() +
+    '<div class="aviso">🧰 ' + L(
+      "<b>Regras comuns curtas:</b> tesoura afiada e desinfetada (álcool 70%), dia seco sem geada nem chuva, ramos grossos em 3 cortes para não rasgar a casca. Escadas/motosserras e ramos perto de cabos elétricos: segurança primeiro, trabalho para profissional. Restos doentes longe da horta/pomar.",
+      "<b>Short common rules:</b> sharp disinfected secateurs (70% alcohol), dry day with no frost or rain, thick branches in 3 cuts so bark doesn't tear. Ladders/chainsaws and branches near power lines: safety first, a professional's job. Diseased prunings away from garden/orchard.") + "</div>" +
     '<div class="botoes-linha"><button class="btn secundario" id="poda-ficha">📖 ' +
       L("Ver ficha completa", "Full entry") + "</button></div>"
   );
@@ -5226,6 +6269,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.14.2": ["✂️ Guia de poda agora específico por tipo: roseiras (poda forte, gema externa), citrinos (leve, porta-enxerto), pessegueiro vs cerejeira, vinha vara/polegar, kiwi, oliveira, figueira, framboesa, hortênsia, lavanda/alecrim e mais — cada um com quando, onde, como e erros a evitar, em PT e EN", "🇬🇧 Pruning guide now specific by type: roses vs citrus vs hydrangea vs grapevine and more, each with when/where/how and mistakes to avoid"],
   "0.14.1": ["🍊 Identificação mais honesta: quando há espécies próximas do mesmo género (ex.: citrinos) ou hipóteses empatadas, a app explica que as folhas confundem e pede foto do fruto/flor de perto, com órgão Fruto/Flor", "🇬🇧 Close-species tip: when same-genus alternatives (e.g. Citrus) or close matches appear, the app asks for a close-up fruit/flower photo with the Fruit/Flower organ"],
   "0.14.0": ["✂️ Novo Guia de poda: na ficha e após identificar uma árvore/fruteira — quando, onde e como cortar, por tipo de espécie", "🔔 Notificações de tarefas (Android): lembrete diário à hora que escolheres, ativa em Definições", "🌰 Mais 33 fotografias reais de sementes (136 no total)", "🇬🇧 Pruning guide and daily task notifications (Android)"],
   "0.13.3": ["🌿 Novo ecrã de boas-vindas na primeira abertura: resumo de privacidade e segurança para aceitares antes de começar", "🔒 Links diretos para a Política de privacidade e os Termos de uso", "🇬🇧 Welcome/consent screen on first launch, with privacy and terms links"],
