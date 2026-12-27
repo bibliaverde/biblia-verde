@@ -3140,6 +3140,104 @@ function dicaDistincao(resultados) {
     en: "🔍 <b>The top two matches are close.</b> Similar species/hybrids are easily confused by leaves. Photograph the <b>fruit or flower up close</b>, choose the <b>Fruit</b> or <b>Flower</b> organ for that photo and identify again to break the tie." };
 }
 
+
+/* Erros Pl@ntNet classificados: nunca esconder o detalhe real (HTTP,
+   mensagem do servidor, timeout/rede/foto). repetivel = vale 1 retry
+   automático com fotos mais pequenas. */
+function limparDetalheErro(texto) {
+  var t = String(texto == null ? "" : texto)
+    .replace(/api-key=[^&\s"']+/gi, "api-key=***")
+    .replace(/\s+/g, " ").trim();
+  return t.length > 240 ? t.slice(0, 240) + "…" : t;
+}
+function classificarErroPlantNet(codigo, corpo) {
+  var json = null;
+  if (corpo && typeof corpo === "object") json = corpo;
+  else if (typeof corpo === "string" && corpo.trim()) {
+    try { json = JSON.parse(corpo); } catch (e) { }
+  }
+  var bruto = (json && (json.message || json.error || json.statusMessage)) ||
+    (typeof corpo === "string" && !json ? corpo : "");
+  var detalhe = limparDetalheErro(bruto);
+  var cod = Number(codigo) || 0, tipo, repetivel = false, pt, en;
+  var sufixo = detalhe ? " Detalhe: " + detalhe : "";
+  var suffix = detalhe ? " Detail: " + detalhe : "";
+  if (cod === 401 || cod === 403) {
+    tipo = "chave-invalida";
+    pt = "A chave foi recusada pelo Pl@ntNet (HTTP " + cod + ")." + sufixo +
+      " Confirma em my.plantnet.org que a chave guardada é a atual, copiada completa e sem espaços, com «expose my API key» desligado na app Android.";
+    en = "Pl@ntNet refused the key (HTTP " + cod + ")." + suffix +
+      " Check on my.plantnet.org that the saved key is current, copied in full with no spaces, with “expose my API key” off in the Android app.";
+  } else if (cod === 429) {
+    tipo = "quota";
+    pt = "Limite do Pl@ntNet atingido (HTTP 429): 500 identificações/dia na conta gratuita." + sufixo + " Volta amanhã — não é preciso pagar nada.";
+    en = "Pl@ntNet limit reached (HTTP 429): 500 identifications/day on the free account." + suffix + " Try again tomorrow — no payment needed.";
+  } else if (cod === 413) {
+    tipo = "fotos-grandes"; repetivel = true;
+    pt = "O Pl@ntNet recusou o tamanho das fotos (HTTP 413)." + sufixo + " A app tenta outra vez com fotos mais pequenas; se voltar a falhar, usa menos fotos.";
+    en = "Pl@ntNet refused the photo size (HTTP 413)." + suffix + " The app retries with smaller photos; if it fails again, use fewer photos.";
+  } else if (cod === 404) {
+    tipo = "sem-correspondencia";
+    pt = "O Pl@ntNet não encontrou correspondência para estas fotos (HTTP 404)." + sufixo + " Tenta fotos mais de perto: folha, flor ou fruto, com boa luz.";
+    en = "Pl@ntNet found no match for these photos (HTTP 404)." + suffix + " Try closer photos: leaf, flower or fruit, in good light.";
+  } else if (cod >= 500) {
+    tipo = "servidor"; repetivel = true;
+    pt = "O servidor do Pl@ntNet falhou (HTTP " + cod + ")." + sufixo + " Não é da tua chave nem das fotos — tenta daqui a uns minutos.";
+    en = "The Pl@ntNet server failed (HTTP " + cod + ")." + suffix + " It is not your key or photos — try again in a few minutes.";
+  } else if (cod >= 400) {
+    tipo = "pedido-invalido";
+    pt = "O Pl@ntNet recusou o pedido (HTTP " + cod + ")." + sufixo + " Verifica o órgão escolhido em cada foto e tenta fotos nítidas, em JPG/PNG.";
+    en = "Pl@ntNet refused the request (HTTP " + cod + ")." + suffix + " Check the organ chosen for each photo and use sharp JPG/PNG photos.";
+  } else if (cod === -1) {
+    tipo = "foto";
+    pt = "Não consegui preparar uma das fotos neste telemóvel." + sufixo + " Pode ser formato não suportado (ex.: HEIC) ou foto demasiado grande para a memória. Escolhe outra foto ou tira uma nova com a câmara.";
+    en = "Could not prepare one of the photos on this phone." + suffix + " It may be an unsupported format (e.g. HEIC) or too large for memory. Pick another photo or take a new one.";
+  } else if (cod === -2) {
+    tipo = "ponte";
+    pt = "A ponte nativa da app falhou antes do pedido sair." + sufixo + " Fecha e reabre a app; se repetir, usa só 1–2 fotos de cada vez.";
+    en = "The app's native bridge failed before the request was sent." + suffix + " Close and reopen the app; if it repeats, use only 1–2 photos at a time.";
+  } else if (cod === -3) {
+    tipo = "resposta-invalida"; repetivel = true;
+    pt = "O Pl@ntNet respondeu, mas a resposta veio incompleta/ilegível." + sufixo + " Tenta outra vez.";
+    en = "Pl@ntNet replied, but the response was incomplete/unreadable." + suffix + " Please try again.";
+  } else if (/timed?\s*out|timeout|tempo esgotado|socket.*time/i.test(detalhe)) {
+    tipo = "timeout"; repetivel = true;
+    pt = "O pedido demorou demasiado e expirou (timeout)." + sufixo + " Com rede lenta, 3–5 fotos custam a subir: tenta com Wi-Fi ou só 1–2 fotos.";
+    en = "The request took too long and timed out." + suffix + " On a slow network 3–5 photos upload slowly: try Wi-Fi or just 1–2 photos.";
+  } else {
+    tipo = "rede"; repetivel = true;
+    pt = "Falha de ligação ao Pl@ntNet (sem resposta do servidor)." + sufixo + " Verifica a internet e tenta outra vez; com rede fraca usa menos fotos.";
+    en = "Connection to Pl@ntNet failed (no server response)." + suffix + " Check your internet and try again; on a weak network use fewer photos.";
+  }
+  return { tipo: tipo, codigo: cod, detalhe: detalhe,
+           repetivel: repetivel, pt: pt, en: en };
+}
+function erroPlantNet(codigo, corpo) {
+  var c = classificarErroPlantNet(codigo, corpo);
+  var e = new Error(c.tipo);
+  e.codigo = c.codigo; e.detalhe = c.detalhe; e.repetivel = c.repetivel;
+  e.mensagemPt = c.pt; e.mensagemEn = c.en;
+  return e;
+}
+function deveRepetirIdentificacao(erro, tentativa) {
+  if (!erro || tentativa >= 1) return false;
+  if (erro.repetivel) return true;
+  return ["rede", "timeout", "servidor", "fotos-grandes",
+          "resposta-invalida"].indexOf(erro.message) >= 0;
+}
+/* Orçamento de tamanho: 1ª tentativa nítida mas leve; retry mais pequeno.
+   Pl@ntNet aceita até 50 MB no total, mas subir MBs em rede móvel lenta
+   é o que faz timeouts — o limite útil aqui é muito menor. */
+function planoFotoIdentificacao(tentativa, totalFotos) {
+  var n = Math.max(1, totalFotos || 1);
+  var base = tentativa >= 1
+    ? { maxDim: 1024, qualidade: 0.7, maxBytesFoto: 350000, maxBytesTotal: 1750000 }
+    : { maxDim: 1600, qualidade: 0.82, maxBytesFoto: 700000, maxBytesTotal: 3000000 };
+  base.orcamentoFoto = Math.min(base.maxBytesFoto,
+    Math.floor(base.maxBytesTotal / n));
+  return base;
+}
+
 /* ---------------- TAREFAS DAS MINHAS PLANTAS ---------------- */
 function proximoMes(meses, mesAtual) {
   if (!meses || !meses.length) return null;
@@ -4407,6 +4505,9 @@ return {
   urlOpenMeteo: urlOpenMeteo, analisarOpenMeteo: analisarOpenMeteo,
   alertasTempo: alertasTempo, possoHoje: possoHoje,
   analisarPlantNet: analisarPlantNet, dicaDistincao: dicaDistincao,
+  classificarErroPlantNet: classificarErroPlantNet, erroPlantNet: erroPlantNet,
+  deveRepetirIdentificacao: deveRepetirIdentificacao,
+  planoFotoIdentificacao: planoFotoIdentificacao,
   proximoMes: proximoMes, tarefasDaPlanta: tarefasDaPlanta,
   tipoPoda: tipoPoda, guiaPoda: guiaPoda, TIPOS_PODA: TIPOS_PODA,
   CONTEUDO_PODA: CONTEUDO_PODA,
@@ -5489,69 +5590,144 @@ window.__plantnetResposta = function (id, codigo, corpo) {
   clearTimeout(pedido.temporizador);
   var json = null;
   try { json = JSON.parse(corpo); } catch (e) { }
-  if (codigo >= 200 && codigo < 300 && json) { pedido.resolver(json); return; }
-  var detalhe = (json && (json.message || json.error)) || ("HTTP " + codigo);
-  var erro = new Error(codigo === 401 || codigo === 403 ? "chave-invalida"
-    : codigo === 429 ? "quota" : "http");
-  erro.detalhe = detalhe;
-  pedido.rejeitar(erro);
+  if (codigo >= 200 && codigo < 300 && json && Array.isArray(json.results)) {
+    pedido.resolver(json); return;
+  }
+  if (codigo >= 200 && codigo < 300)
+    pedido.rejeitar(BV.erroPlantNet(-3, corpo || "HTTP " + codigo));
+  else pedido.rejeitar(BV.erroPlantNet(codigo, corpo));
 };
-function fotoParaBase64(ficheiro) {
+/* Prepara UMA foto de cada vez (sequencial: descodificar 3-5 fotos de
+   50 MP em paralelo esgota a memória do WebView) e re-encoda até caber
+   no orçamento de bytes do plano. */
+function fotoParaJpeg(ficheiro, plano) {
   return new Promise(function (resolver, rejeitar) {
     var img = new Image();
     var url = URL.createObjectURL(ficheiro);
-    img.onload = function () {
+    var falhar = function (detalhe) {
       URL.revokeObjectURL(url);
-      var escala = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-      var tela = document.createElement("canvas");
-      tela.width = Math.max(1, Math.round(img.naturalWidth * escala));
-      tela.height = Math.max(1, Math.round(img.naturalHeight * escala));
-      tela.getContext("2d").drawImage(img, 0, 0, tela.width, tela.height);
-      resolver(tela.toDataURL("image/jpeg", 0.85).split(",")[1]);
+      rejeitar(BV.erroPlantNet(-1, { message: detalhe +
+        (ficheiro && ficheiro.name ? " [" + ficheiro.name + "]" : "") +
+        (ficheiro && ficheiro.size
+          ? " (" + Math.round(ficheiro.size / 102400) / 10 + " MB)" : "") }));
     };
-    img.onerror = function () { URL.revokeObjectURL(url); rejeitar(new Error("foto")); };
+    img.onload = function () {
+      try {
+        var maxDim = plano.maxDim, qualidade = plano.qualidade, base64 = "";
+        for (var volta = 0; volta < 6; volta++) {
+          var escala = Math.min(1, maxDim /
+            Math.max(img.naturalWidth, img.naturalHeight));
+          var tela = document.createElement("canvas");
+          tela.width = Math.max(1, Math.round(img.naturalWidth * escala));
+          tela.height = Math.max(1, Math.round(img.naturalHeight * escala));
+          var ctx = tela.getContext("2d");
+          if (!ctx) { falhar("sem contexto de imagem (memória?)"); return; }
+          ctx.drawImage(img, 0, 0, tela.width, tela.height);
+          var dados = tela.toDataURL("image/jpeg", qualidade);
+          base64 = dados && dados.indexOf(",") > 0 ? dados.split(",")[1] : "";
+          tela.width = tela.height = 0; /* libertar memória já */
+          if (!base64) { falhar("codificação JPEG vazia (memória?)"); return; }
+          var bytes = Math.floor(base64.length * 3 / 4);
+          if (bytes <= plano.orcamentoFoto) break;
+          if (qualidade > 0.5) qualidade -= 0.12;
+          else if (maxDim > 640) maxDim = Math.round(maxDim * 0.75);
+          else break;
+        }
+        URL.revokeObjectURL(url);
+        resolver({ base64: base64,
+                   bytes: Math.floor(base64.length * 3 / 4) });
+      } catch (e) { falhar(String(e && e.message || e)); }
+    };
+    img.onerror = function () {
+      falhar("formato não descodificado pelo telemóvel");
+    };
     img.src = url;
   });
 }
-function pedirIdentificacao(lista) {
-  var fotosUsar = lista || fotosEscolhidas;
-  var orgaoEnvio = function (f) { return f.orgao === "seed" ? "fruit" : f.orgao; };
-  if (window.PonteAndroid && window.PonteAndroid.identificar) {
-    return Promise.all(fotosUsar.map(function (f) {
-      return fotoParaBase64(f.ficheiro).then(function (base64) {
-        return { orgao: orgaoEnvio(f), base64: base64 };
+function prepararFotos(lista, tentativa) {
+  var plano = BV.planoFotoIdentificacao(tentativa, lista.length);
+  var prontas = [];
+  var cadeia = Promise.resolve();
+  lista.forEach(function (f) {
+    cadeia = cadeia.then(function () {
+      return fotoParaJpeg(f.ficheiro, plano).then(function (jpeg) {
+        prontas.push({ orgao: f.orgao === "seed" ? "fruit" : f.orgao,
+                       base64: jpeg.base64, bytes: jpeg.bytes });
       });
-    })).then(function (fotos) {
+    });
+  });
+  return cadeia.then(function () { return prontas; });
+}
+function pedirUmaVez(lista, tentativa) {
+  return prepararFotos(lista, tentativa).then(function (fotos) {
+    if (window.PonteAndroid && window.PonteAndroid.identificar) {
       return new Promise(function (resolver, rejeitar) {
         var id = "p" + Date.now() + Math.floor(Math.random() * 1e6);
         pedidosPlantNet[id] = {
           resolver: resolver, rejeitar: rejeitar,
           temporizador: setTimeout(function () {
             delete pedidosPlantNet[id];
-            var e = new Error("http"); e.detalhe = "tempo esgotado"; rejeitar(e);
-          }, 90000)
+            rejeitar(BV.erroPlantNet(0,
+              { message: "tempo esgotado à espera da resposta (150 s)" }));
+          }, 150000)
         };
-        window.PonteAndroid.identificar(defs.chave, JSON.stringify(fotos), id);
+        try {
+          window.PonteAndroid.identificar(defs.chave,
+            JSON.stringify(fotos), id);
+        } catch (e) {
+          delete pedidosPlantNet[id];
+          rejeitar(BV.erroPlantNet(-2,
+            { message: String(e && e.message || e) }));
+        }
       });
+    }
+    var dados = new FormData();
+    fotos.forEach(function (f, i) {
+      var bin = atob(f.base64), bytes = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+      dados.append("images",
+        new Blob([bytes], { type: "image/jpeg" }), "foto" + i + ".jpg");
+      dados.append("organs", f.orgao);
     });
-  }
-  var dados = new FormData();
-  fotosUsar.forEach(function (f) {
-    dados.append("images", f.ficheiro);
-    dados.append("organs", orgaoEnvio(f));
+    var controlador = ("AbortController" in window)
+      ? new AbortController() : null;
+    var relogio = controlador
+      ? setTimeout(function () { controlador.abort(); }, 120000) : null;
+    return fetch("https://my-api.plantnet.org/v2/identify/all?api-key=" +
+        encodeURIComponent(defs.chave) +
+        "&lang=pt&include-related-images=true",
+        { method: "POST", body: dados,
+          signal: controlador ? controlador.signal : undefined })
+      .then(function (r) {
+        return r.text().then(function (texto) {
+          var json = null;
+          try { json = JSON.parse(texto); } catch (e) { }
+          if (r.ok && json && Array.isArray(json.results)) return json;
+          if (r.ok) throw BV.erroPlantNet(-3, texto || ("HTTP " + r.status));
+          throw BV.erroPlantNet(r.status, texto);
+        });
+      })
+      .catch(function (e) {
+        if (e && e.mensagemPt) throw e;
+        throw BV.erroPlantNet(0, { message:
+          (e && e.name === "AbortError")
+            ? "tempo esgotado à espera da resposta (120 s)"
+            : String(e && e.message || e) });
+      })
+      .then(function (v) { if (relogio) clearTimeout(relogio); return v; },
+            function (e) { if (relogio) clearTimeout(relogio); throw e; });
   });
-  return fetch("https://my-api.plantnet.org/v2/identify/all?api-key=" +
-      encodeURIComponent(defs.chave) + "&lang=pt&include-related-images=true",
-      { method: "POST", body: dados })
-    .then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (json) {
-        if (r.ok) return json;
-        var erro = new Error(r.status === 401 || r.status === 403 ? "chave-invalida"
-          : r.status === 429 ? "quota" : "http");
-        erro.detalhe = json.message || json.error || ("HTTP " + r.status);
-        throw erro;
-      });
-    });
+}
+/* 1 retry automático em falha de rede/timeout/servidor/413, com fotos
+   mais pequenas — nunca em chave recusada nem quota (não adianta). */
+function pedirIdentificacao(lista, aoRepetir) {
+  var fotosUsar = lista || fotosEscolhidas;
+  return pedirUmaVez(fotosUsar, 0).catch(function (erro) {
+    if (!BV.deveRepetirIdentificacao(erro, 0)) throw erro;
+    if (aoRepetir) aoRepetir(erro);
+    return new Promise(function (r) { setTimeout(r, 1200); })
+      .then(function () { return pedirUmaVez(fotosUsar, 1); });
+  });
 }
 $("btn-identificar").addEventListener("click", function () {
   if (!fotosEscolhidas.length) return;
@@ -5566,22 +5742,17 @@ $("btn-identificar").addEventListener("click", function () {
   btn.disabled = true;
   btn.textContent = "⏳ A identificar…";
   $("resultados-id").innerHTML = "";
-  pedirIdentificacao()
+  pedirIdentificacao(null, function () {
+      btn.textContent = "⏳ Falhou a ligação — a tentar outra vez com fotos mais pequenas…";
+    })
     .then(function (json) {
       desenharResultadosId(BV.analisarPlantNet(json));
     })
     .catch(function (erro) {
-      var msg;
-      if (erro.message === "chave-invalida")
-        msg = "A chave foi recusada pelo Pl@ntNet (" + (erro.detalhe || "sem detalhe") +
-          "). Confirma em my.plantnet.org que a chave guardada é a atual da tua conta, " +
-          "copiada completa e sem espaços, com «expose my API key» desligado.";
-      else if (erro.message === "quota")
-        msg = "Atingiste o limite gratuito de hoje (500 identificações/dia na tua conta). Volta amanhã — não é preciso pagar nada.";
-      else
-        msg = "Não consegui identificar agora" +
-          (erro.detalhe ? " (" + erro.detalhe + ")" : "") +
-          ". Verifica a ligação à internet e tenta outra vez com fotos nítidas e de perto.";
+      var msg = (erro && erro.mensagemPt)
+        ? L(erro.mensagemPt, erro.mensagemEn)
+        : BV.classificarErroPlantNet(0,
+            { message: String(erro && erro.message || erro) }).pt;
       $("resultados-id").innerHTML = '<div class="erro">⚠️ ' + esc(msg) + "</div>";
     })
     .then(function () {
@@ -5809,8 +5980,10 @@ $("diag-foto").addEventListener("change", function () {
           $("diag-especie-estado").textContent = "🤔 Não consegui identificar a espécie — marca os sintomas na mesma.";
         }
       })
-      .catch(function () {
-        $("diag-especie-estado").textContent = "⚠️ Identificação falhou (rede ou chave). Marca os sintomas na mesma.";
+      .catch(function (erro) {
+        $("diag-especie-estado").textContent = "⚠️ " +
+          ((erro && erro.mensagemPt) ? erro.mensagemPt
+            : "Identificação falhou.") + " Marca os sintomas na mesma.";
       })
       .then(function () { btn.disabled = false; btn.textContent = "🔍 Identificar a espécie desta foto"; });
   });
@@ -6082,7 +6255,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.14.2";
+var VERSAO_APP = "0.14.3";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -6269,6 +6442,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.14.3": ["📷 Identificação mais robusta: fotos preparadas uma a uma e mais leves, 1 nova tentativa automática com fotos mais pequenas se a ligação falhar, e erros com o detalhe real (HTTP/mensagem do Pl@ntNet/timeout) em vez de mensagem genérica", "🇬🇧 More robust identification: lighter sequential photo preparation, one automatic retry with smaller photos on connection failure, and real error details instead of a generic message"],
   "0.14.2": ["✂️ Guia de poda agora específico por tipo: roseiras (poda forte, gema externa), citrinos (leve, porta-enxerto), pessegueiro vs cerejeira, vinha vara/polegar, kiwi, oliveira, figueira, framboesa, hortênsia, lavanda/alecrim e mais — cada um com quando, onde, como e erros a evitar, em PT e EN", "🇬🇧 Pruning guide now specific by type: roses vs citrus vs hydrangea vs grapevine and more, each with when/where/how and mistakes to avoid"],
   "0.14.1": ["🍊 Identificação mais honesta: quando há espécies próximas do mesmo género (ex.: citrinos) ou hipóteses empatadas, a app explica que as folhas confundem e pede foto do fruto/flor de perto, com órgão Fruto/Flor", "🇬🇧 Close-species tip: when same-genus alternatives (e.g. Citrus) or close matches appear, the app asks for a close-up fruit/flower photo with the Fruit/Flower organ"],
   "0.14.0": ["✂️ Novo Guia de poda: na ficha e após identificar uma árvore/fruteira — quando, onde e como cortar, por tipo de espécie", "🔔 Notificações de tarefas (Android): lembrete diário à hora que escolheres, ativa em Definições", "🌰 Mais 33 fotografias reais de sementes (136 no total)", "🇬🇧 Pruning guide and daily task notifications (Android)"],
