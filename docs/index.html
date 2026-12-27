@@ -3110,6 +3110,36 @@ function analisarPlantNet(json) {
   });
 }
 
+
+/* Dica de distinção: espécies próximas/híbridos do mesmo género confundem-se
+   sobretudo por folhas/copa. Devolve null ou {tipo, genero, pt, en}. */
+function generoDe(r) {
+  var g = (r && (r.genero || r.cientifico)) || "";
+  g = String(g).replace(/[×x]\s+/i, " ").trim().split(/\s+/)[0] || "";
+  return g.toLowerCase();
+}
+function dicaDistincao(resultados) {
+  if (!resultados || resultados.length < 2) return null;
+  var topo = resultados[0], segundo = resultados[1];
+  var gTopo = generoDe(topo);
+  var mesmoGenero = !!gTopo && resultados.slice(1).some(function (r) {
+    return generoDe(r) === gTopo && (r.confianca || 0) >= 3;
+  });
+  var proximo = (topo.confianca || 0) < 85 &&
+    (segundo.confianca || 0) >= 10 &&
+    ((topo.confianca || 0) - (segundo.confianca || 0)) <= 25;
+  if (!mesmoGenero && !proximo) return null;
+  if (gTopo === "citrus") return { tipo: "citrus", genero: "Citrus",
+    pt: "🍊 <b>Citrinos confundem-se pelas folhas.</b> Laranjeira, tangerineira e limoeiro distinguem-se sobretudo pelo <b>fruto</b> (tamanho, cor, casca e forma) e pela flor. Fotografa um fruto ou flor de perto, escolhe o órgão <b>Fruto</b> ou <b>Flor</b> nessa foto e identifica outra vez — a copa sozinha pode trocar as espécies.",
+    en: "🍊 <b>Citrus trees are easily confused by their leaves.</b> Orange, mandarin/tangerine and lemon trees are told apart mainly by the <b>fruit</b> (size, colour, peel and shape) and the flower. Photograph a fruit or flower up close, choose the <b>Fruit</b> or <b>Flower</b> organ for that photo and identify again — the canopy alone can swap the species." };
+  if (mesmoGenero) return { tipo: "genero", genero: gTopo,
+    pt: "🔍 <b>Espécies próximas do mesmo género confundem-se</b>, sobretudo só por folhas — e muitos são híbridos. Para distinguir, fotografa o <b>fruto ou a flor de perto</b>, escolhe o órgão <b>Fruto</b> ou <b>Flor</b> nessa foto e identifica outra vez.",
+    en: "🔍 <b>Close species in the same genus are easily confused</b>, especially from leaves alone — and many are hybrids. To tell them apart, photograph the <b>fruit or flower up close</b>, choose the <b>Fruit</b> or <b>Flower</b> organ for that photo and identify again." };
+  return { tipo: "proximo", genero: gTopo,
+    pt: "🔍 <b>As duas primeiras hipóteses estão próximas.</b> Espécies parecidas/híbridos confundem-se por folhas. Fotografa o <b>fruto ou a flor de perto</b>, escolhe o órgão <b>Fruto</b> ou <b>Flor</b> nessa foto e identifica outra vez para desempatar.",
+    en: "🔍 <b>The top two matches are close.</b> Similar species/hybrids are easily confused by leaves. Photograph the <b>fruit or flower up close</b>, choose the <b>Fruit</b> or <b>Flower</b> organ for that photo and identify again to break the tie." };
+}
+
 /* ---------------- TAREFAS DAS MINHAS PLANTAS ---------------- */
 function proximoMes(meses, mesAtual) {
   if (!meses || !meses.length) return null;
@@ -3305,7 +3335,7 @@ return {
   plantaPorId: plantaPorId, plantaPorCientifico: plantaPorCientifico,
   urlOpenMeteo: urlOpenMeteo, analisarOpenMeteo: analisarOpenMeteo,
   alertasTempo: alertasTempo, possoHoje: possoHoje,
-  analisarPlantNet: analisarPlantNet,
+  analisarPlantNet: analisarPlantNet, dicaDistincao: dicaDistincao,
   proximoMes: proximoMes, tarefasDaPlanta: tarefasDaPlanta,
   tipoPoda: tipoPoda, guiaPoda: guiaPoda,
   proximaHoraNotificacao: proximaHoraNotificacao,
@@ -4495,7 +4525,9 @@ function desenharResultadosId(resultados) {
   }
   var html = (fotosEscolhidas.some(function (f) { return f.orgao === "seed"; })
     ? '<div class="aviso">🌰 <b>Identificação por semente é a mais incerta.</b> Muitas sementes são quase idênticas — usa o resultado como pista e confirma com a planta nascida, a vagem/fruto ou a origem das sementes.</div>' : "") +
-    '<div class="aviso">⚠️ <b>Confiança não é certeza.</b> Compara com as alternativas e nunca comas uma planta só com base numa identificação por fotografia.</div>';
+    '<div class="aviso">⚠️ <b>Confiança não é certeza.</b> Compara com as alternativas e nunca comas uma planta só com base numa identificação por fotografia.</div>' +
+    (function () { var d = BV.dicaDistincao(resultados);
+      return d ? '<div class="aviso">' + L(d.pt, d.en) + '</div>' : ""; })();
   html += resultados.map(function (r, i) {
     return '<div class="resultado-id"><div class="cabeca"><div>' +
       "<b>" + (i === 0 ? "🏆 " : "") + esc(r.ficha ? r.ficha.nome :
@@ -4978,7 +5010,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.14.0";
+var VERSAO_APP = "0.14.1";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -5194,6 +5226,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.14.1": ["🍊 Identificação mais honesta: quando há espécies próximas do mesmo género (ex.: citrinos) ou hipóteses empatadas, a app explica que as folhas confundem e pede foto do fruto/flor de perto, com órgão Fruto/Flor", "🇬🇧 Close-species tip: when same-genus alternatives (e.g. Citrus) or close matches appear, the app asks for a close-up fruit/flower photo with the Fruit/Flower organ"],
   "0.14.0": ["✂️ Novo Guia de poda: na ficha e após identificar uma árvore/fruteira — quando, onde e como cortar, por tipo de espécie", "🔔 Notificações de tarefas (Android): lembrete diário à hora que escolheres, ativa em Definições", "🌰 Mais 33 fotografias reais de sementes (136 no total)", "🇬🇧 Pruning guide and daily task notifications (Android)"],
   "0.13.3": ["🌿 Novo ecrã de boas-vindas na primeira abertura: resumo de privacidade e segurança para aceitares antes de começar", "🔒 Links diretos para a Política de privacidade e os Termos de uso", "🇬🇧 Welcome/consent screen on first launch, with privacy and terms links"],
   "0.13.2": ["🔒 Política de privacidade agora consultável na app: link em Definições e no rodapé", "🗑️ Novo botão em Definições para apagar os teus dados locais (sem conta, tudo fica no telemóvel)", "🇬🇧 Privacy policy now linked in Settings and footer"],
