@@ -127,6 +127,9 @@ figure.foto-ficha img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius
   box-shadow:0 6px 18px rgba(30,80,40,.22)}
 figure.foto-ficha figcaption{font-size:11px;color:var(--suave);margin-top:4px;text-align:right}
 figure.foto-ficha figcaption a{color:var(--suave)}
+figure.desenho-poda{margin:10px 0}
+figure.desenho-poda svg{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 4px 14px rgba(30,80,40,.18)}
+figure.desenho-poda figcaption{font-size:13px;color:var(--suave);margin-top:5px;text-align:center}
 .grelha-sementes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cartao-semente{
   text-align:left;background:linear-gradient(160deg,rgba(253,252,240,.97),rgba(226,243,205,.96));
@@ -4432,6 +4435,169 @@ var CONTEUDO_PODA = {
  }
 };
 
+/* Desenhos originais SVG inline (leves, offline) a exemplificar a poda.
+   Linhas vermelhas tracejadas = onde cortar; ✕ = tirar; ✓ = manter. */
+function svgPoda(inner) {
+  return '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" ' +
+    'role="img" aria-hidden="true" focusable="false">' +
+    '<rect x="2" y="2" width="316" height="176" rx="14" fill="#eef7e3"/>' +
+    inner + "</svg>";
+}
+var _corte = 'stroke="#c62828" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"';
+var _tronco = 'stroke="#6d4c41" stroke-width="7" stroke-linecap="round" fill="none"';
+var _ramo = 'stroke="#795548" stroke-width="4" stroke-linecap="round" fill="none"';
+var _verde = 'stroke="#2e7d32" stroke-width="4" stroke-linecap="round" fill="none"';
+var _folha = 'fill="#66bb6a"';
+var _x = function (x, y) { return '<text x="' + x + '" y="' + y +
+  '" font-size="20" font-weight="bold" fill="#c62828">✕</text>'; };
+var _ok = function (x, y) { return '<text x="' + x + '" y="' + y +
+  '" font-size="20" font-weight="bold" fill="#2e7d32">✓</text>'; };
+var _num = function (x, y, n) { return '<circle cx="' + x + '" cy="' + y +
+  '" r="11" fill="#c62828"/><text x="' + (x - 4) + '" y="' + (y + 5) +
+  '" font-size="14" font-weight="bold" fill="#fff">' + n + "</text>"; };
+var _tesoura = function (x, y) { return '<text x="' + x + '" y="' + y +
+  '" font-size="26">✂️</text>'; };
+var DESENHOS_PODA = {
+ "roseiras": { legenda: {
+   pt: "Corte inclinado 5 mm acima de uma gema virada para fora; sem toco longo.",
+   en: "Slanted cut 5 mm above an outward-facing bud; no long stub." },
+  svg: svgPoda(
+   '<path d="M120 170 C130 120 145 80 175 35" ' + _verde + '/>' +
+   '<path d="M145 95 C170 85 195 88 215 75" ' + _verde + '/>' +
+   '<ellipse cx="222" cy="72" rx="14" ry="8" ' + _folha + ' transform="rotate(-25 222 72)"/>' +
+   '<circle cx="160" cy="72" r="7" fill="#a5d6a7" stroke="#2e7d32" stroke-width="2"/>' +
+   '<path d="M150 58 L185 48" ' + _corte + '/>' + _tesoura(190, 45) +
+   '<path d="M175 35 L190 18" stroke="#bcaaa4" stroke-width="4" stroke-dasharray="3 4"/>' +
+   _x(196, 24) + _ok(225, 95) +
+   '<path d="M60 170 C75 135 70 110 55 85" stroke="#a1887f" stroke-width="5" fill="none"/>' +
+   '<path d="M42 150 L82 140" ' + _corte + '/>' +
+   '<text x="35" y="70" font-size="13" fill="#6d4c41">3–5</text>') },
+ "citrinos": { legenda: {
+   pt: "Copa quase intacta: abrir só o centro e tirar rebentos do pé/porta-enxerto.",
+   en: "Canopy almost intact: open only the centre and remove base/rootstock suckers." },
+  svg: svgPoda(
+   '<path d="M160 172 L160 105" ' + _tronco + '/>' +
+   '<path d="M160 120 C130 100 105 95 80 100 M160 115 C190 95 220 92 245 100 M160 108 C150 85 140 70 120 58 M160 108 C175 85 190 68 212 58" ' + _ramo + '/>' +
+   '<circle cx="82" cy="88" r="30" ' + _folha + ' opacity=".85"/><circle cx="240" cy="88" r="30" ' + _folha + ' opacity=".85"/>' +
+   '<circle cx="118" cy="55" r="26" ' + _folha + ' opacity=".9"/><circle cx="208" cy="55" r="26" ' + _folha + ' opacity=".9"/>' +
+   '<circle cx="160" cy="82" r="24" fill="#eef7e3" stroke="#f9a825" stroke-width="3" stroke-dasharray="6 4"/>' +
+   '<circle cx="75" cy="95" r="7" fill="#fb8c00"/><circle cx="245" cy="80" r="7" fill="#fb8c00"/><circle cx="205" cy="45" r="7" fill="#fb8c00"/>' +
+   '<path d="M160 168 C140 155 128 145 122 128 M160 168 C182 156 194 146 200 130" ' + _verde + '/>' +
+   _x(108, 130) + _x(202, 132) + _ok(150, 88)) },
+ "oliveira": { legenda: {
+   pt: "Copa em vaso aberto: a luz chega ao centro; tirar chupões verticais.",
+   en: "Open vase canopy: light reaches the centre; remove vertical suckers." },
+  svg: svgPoda(
+   '<path d="M160 172 C158 145 150 128 128 112 M160 172 C162 145 172 128 195 112 M160 172 L160 125" ' + _tronco + '/>' +
+   '<path d="M128 112 C100 95 78 92 58 100 M195 112 C222 95 245 92 264 100 M128 112 C115 85 100 68 80 58 M195 112 C208 85 224 68 244 58" ' + _ramo + '/>' +
+   '<ellipse cx="72" cy="82" rx="42" ry="30" fill="#9ccc65" opacity=".9"/><ellipse cx="250" cy="82" rx="42" ry="30" fill="#9ccc65" opacity=".9"/>' +
+   '<ellipse cx="105" cy="48" rx="36" ry="24" fill="#aed581"/><ellipse cx="218" cy="48" rx="36" ry="24" fill="#aed581"/>' +
+   '<path d="M160 18 L160 78" stroke="#f9a825" stroke-width="4" stroke-dasharray="7 5"/>' +
+   '<path d="M148 68 L160 84 L172 68" fill="none" stroke="#f9a825" stroke-width="4"/>' +
+   '<path d="M160 125 L160 88" ' + _verde + '/><path d="M145 105 L178 98" ' + _corte + '/>' + _x(182, 96)) },
+ "vinha": { legenda: {
+   pt: "Guyot: vara longa para frutificar + polegar curto de 2 gemas para renovar.",
+   en: "Guyot: long fruiting cane + short 2-bud spur for renewal." },
+  svg: svgPoda(
+   '<path d="M25 62 L300 62 M25 105 L300 105" stroke="#90a4ae" stroke-width="2" stroke-dasharray="8 5"/>' +
+   '<path d="M70 172 C72 135 70 100 78 68" ' + _tronco + '/>' +
+   '<path d="M78 72 C140 58 220 58 292 66" ' + _ramo + '/>' +
+   [110,150,190,230,268].map(function (x) {
+     return '<circle cx="' + x + '" cy="60" r="5" fill="#a5d6a7" stroke="#2e7d32" stroke-width="2"/>' +
+       '<path d="M' + x + ' 62 C' + (x + 4) + ' 88 ' + (x - 4) + ' 100 ' + x + ' 122" ' + _verde + '/>';
+   }).join("") +
+   '<path d="M78 88 C95 82 108 84 118 92" ' + _ramo + '/>' +
+   '<circle cx="98" cy="84" r="6" fill="#ffecb3" stroke="#f9a825" stroke-width="3"/>' +
+   '<circle cx="113" cy="90" r="6" fill="#ffecb3" stroke="#f9a825" stroke-width="3"/>' +
+   '<ellipse cx="105" cy="88" rx="24" ry="16" fill="none" stroke="#f9a825" stroke-width="3" stroke-dasharray="6 4"/>' +
+   _ok(128, 82) + _tesoura(278, 48)) },
+ "pessegueiro": { legenda: {
+   pt: "Vaso aberto e renovação anual: manter ramos novos, tirar madeira gasta.",
+   en: "Open vase and yearly renewal: keep new shoots, remove spent wood." },
+  svg: svgPoda(
+   '<path d="M160 172 L160 118 M160 130 C130 112 105 100 78 96 M160 128 C192 110 218 100 244 96 M160 122 C145 95 132 78 112 64 M160 122 C176 95 190 78 210 64" ' + _tronco + '/>' +
+   '<path d="M112 64 C100 45 92 35 78 28 M210 64 C222 45 232 35 246 28 M78 96 C58 88 44 88 30 96 M244 96 C264 88 278 88 292 96" ' + _verde + '/>' +
+   '<circle cx="76" cy="26" r="9" fill="#ffab91"/><circle cx="248" cy="26" r="9" fill="#ffab91"/>' +
+   '<circle cx="28" cy="98" r="9" fill="#ffab91"/><circle cx="294" cy="98" r="9" fill="#ffab91"/>' +
+   '<path d="M160 118 L160 72" stroke="#a1887f" stroke-width="5" stroke-dasharray="4 4"/>' +
+   '<path d="M142 96 L180 88" ' + _corte + '/>' + _x(184, 88) + _ok(250, 55)) },
+ "pomoideas": { legenda: {
+   pt: "Manter os esporões curtos onde nasce a fruta; tirar o ladrão vertical.",
+   en: "Keep the short spurs where fruit is born; remove the vertical watersprout." },
+  svg: svgPoda(
+   '<path d="M35 145 C110 120 205 95 292 55" ' + _tronco + '/>' +
+   [95,150,205].map(function (x) {
+     var y = 132 - (x - 95) * 0.32;
+     return '<path d="M' + x + ' ' + y + ' l8 -20" ' + _ramo + '/>' +
+       '<circle cx="' + (x + 10) + '" cy="' + (y - 26) + '" r="10" fill="#ef5350"/>' +
+       '<ellipse cx="' + (x + 6) + '" cy="' + (y - 12) + '" rx="17" ry="14" fill="none" stroke="#2e7d32" stroke-width="3" stroke-dasharray="5 4"/>';
+   }).join("") + _ok(225, 62) +
+   '<path d="M255 72 C258 48 262 32 272 16" ' + _verde + '/>' +
+   '<path d="M240 78 L278 66" ' + _corte + '/>' + _x(282, 58)) },
+ "lavanda-alecrim": { legenda: {
+   pt: "Cortar só a parte verde, acima da madeira velha castanha — nunca nela.",
+   en: "Cut only the green part, above the old brown wood — never into it." },
+  svg: svgPoda(
+   '<path d="M55 165 C70 120 105 92 160 90 C215 92 250 120 265 165 Z" fill="#8d6e63"/>' +
+   '<path d="M62 140 C82 92 118 62 160 60 C202 62 238 92 258 140 C220 122 100 122 62 140 Z" fill="#7e57c2" opacity=".85"/>' +
+   '<path d="M45 112 C110 88 212 88 278 112" ' + _corte + '/>' + _tesoura(272, 92) +
+   [90,125,160,195,230].map(function (x) {
+     return '<path d="M' + x + ' 88 C' + (x - 4) + ' 66 ' + (x + 4) + ' 50 ' + x + ' 34" ' + _verde + '/>' +
+       '<ellipse cx="' + x + '" cy="28" rx="7" ry="13" fill="#9575cd"/>';
+   }).join("") + _ok(160, 82) + _x(160, 158)) },
+ "hortensia": { legenda: {
+   pt: "Tirar só a flor murcha acima de gemas gordas; a madeira velha traz as flores.",
+   en: "Remove only the spent flower above fat buds; old wood carries the blooms." },
+  svg: svgPoda(
+   '<path d="M160 172 C158 130 150 100 128 78 M160 172 C162 130 172 100 196 78 M160 172 L160 92" ' + _verde + '/>' +
+   '<circle cx="122" cy="62" r="27" fill="#90caf9"/><circle cx="202" cy="62" r="27" fill="#f48fb1"/>' +
+   '<circle cx="160" cy="72" r="24" fill="#ce93d8"/>' +
+   '<circle cx="143" cy="105" r="7" fill="#a5d6a7" stroke="#2e7d32" stroke-width="2"/>' +
+   '<circle cx="180" cy="105" r="7" fill="#a5d6a7" stroke="#2e7d32" stroke-width="2"/>' +
+   '<path d="M132 92 L192 92" ' + _corte + '/>' + _tesoura(198, 88) + _ok(160, 140)) },
+ "framboesa": { legenda: {
+   pt: "Hastes castanhas que já frutificaram saem rente ao chão; verdes ficam.",
+   en: "Brown canes that already fruited go at ground level; green canes stay." },
+  svg: svgPoda(
+   '<path d="M25 168 L298 168" stroke="#8d6e63" stroke-width="5"/>' +
+   '<path d="M80 168 C78 120 82 75 72 35 M125 168 C128 118 122 72 132 32" stroke="#8d6e63" stroke-width="6" fill="none"/>' +
+   '<path d="M58 162 L104 156 M104 162 L150 156" ' + _corte + '/>' + _x(88, 55) +
+   '<path d="M190 168 C188 118 194 72 184 34 M238 168 C240 118 234 72 246 34" ' + _verde + '/>' +
+   [184,246].map(function (x) {
+     return '<ellipse cx="' + (x - 16) + '" cy="70" rx="16" ry="9" ' + _folha + ' transform="rotate(-30 ' + (x - 16) + ' 70)"/>' +
+       '<circle cx="' + (x + 12) + '" cy="95" r="8" fill="#e91e63"/>';
+   }).join("") + _ok(258, 60)) },
+ "tres-cortes": { legenda: {
+   pt: "Ramo grosso em 3 cortes: 1 por baixo, 2 por cima deixando toco, 3 acabamento no colo do ramo.",
+   en: "Thick branch in 3 cuts: 1 underneath, 2 from above leaving a stub, 3 final cut at the branch collar." },
+  svg: svgPoda(
+   '<path d="M92 175 C96 120 98 70 104 18" stroke="#6d4c41" stroke-width="22" fill="none" stroke-linecap="round"/>' +
+   '<path d="M104 92 C160 78 225 62 292 42" stroke="#795548" stroke-width="17" fill="none" stroke-linecap="round"/>' +
+   '<ellipse cx="112" cy="90" rx="13" ry="20" fill="none" stroke="#f9a825" stroke-width="3" stroke-dasharray="5 4" transform="rotate(75 112 90)"/>' +
+   '<path d="M196 96 L210 58" ' + _corte + '/>' + _num(222, 104, 1) +
+   '<path d="M238 82 L252 42" ' + _corte + '/>' + _num(264, 90, 2) +
+   '<path d="M104 112 L122 68" ' + _corte + '/>' + _num(132, 128, 3) +
+   '<path d="M252 48 C268 58 282 60 296 54" stroke="#bcaaa4" stroke-width="8" fill="none" stroke-dasharray="4 5"/>') }
+};
+var DESENHO_POR_TIPO = {
+  "roseiras": "roseiras", "citrinos": "citrinos", "oliveira": "oliveira",
+  "vinha": "vinha", "kiwi": "vinha", "pessegueiro": "pessegueiro",
+  "cerejeira": "pessegueiro", "prunoideas": "pessegueiro",
+  "pomoideas": "pomoideas", "lavanda-alecrim": "lavanda-alecrim",
+  "hortensia": "hortensia", "framboesa": "framboesa",
+  "arbustos-fruto": "framboesa", "figueira": "oliveira",
+  "arbustos-ornamentais": "hortensia", "trepadeiras": "vinha"
+};
+function desenhoPoda(tipo) {
+  return DESENHOS_PODA[DESENHO_POR_TIPO[tipo]] || DESENHOS_PODA["tres-cortes"];
+}
+function mostrarTresCortes(tipo) {
+  return ["citrinos","oliveira","pessegueiro","cerejeira","prunoideas",
+    "pomoideas","figueira","frutos-secos","arvores-fruto","fruteira",
+    "flora","tropicais","vinha","kiwi"].indexOf(tipo) >= 0;
+}
+
+
 /* ---------------- NOTIFICAÇÕES DE TAREFAS ----------------
    Lógica pura/testável: próxima ocorrência diária à hora escolhida e
    resumo das tarefas das minhas plantas para esse dia/mês. */
@@ -4581,7 +4747,8 @@ return {
   transformacaoExif: transformacaoExif,
   proximoMes: proximoMes, tarefasDaPlanta: tarefasDaPlanta,
   tipoPoda: tipoPoda, guiaPoda: guiaPoda, TIPOS_PODA: TIPOS_PODA,
-  CONTEUDO_PODA: CONTEUDO_PODA,
+  CONTEUDO_PODA: CONTEUDO_PODA, DESENHOS_PODA: DESENHOS_PODA,
+  desenhoPoda: desenhoPoda, mostrarTresCortes: mostrarTresCortes,
   proximaHoraNotificacao: proximaHoraNotificacao,
   planoNotificacao: planoNotificacao,
   pontuarCogumelo: pontuarCogumelo, identificarCogumelos: identificarCogumelos,
@@ -6461,7 +6628,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.14.4";
+var VERSAO_APP = "0.14.5";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -6566,7 +6733,15 @@ function abrirGuiaPoda(id) {
         return "<" + tag + " class='passos'>" + itens.map(function (i) {
           return "<li>" + esc(i) + "</li>"; }).join("") + "</" + tag + ">";
       }
+      function figura(d) {
+        var leg = d.legenda[L("pt", "en")];
+        return '<figure class="desenho-poda"><div role="img" aria-label="' +
+          esc(leg) + '">' + d.svg + "</div><figcaption>🎨 " + esc(leg) +
+          "</figcaption></figure>";
+      }
       return "<h3>" + esc(c.titulo) + "</h3><p>" + esc(c.quando) + "</p>" +
+        figura(BV.desenhoPoda(g.tipo)) +
+        (BV.mostrarTresCortes(g.tipo) ? figura(BV.DESENHOS_PODA["tres-cortes"]) : "") +
         "<h3>🎯 " + L("Onde cortar", "Where to cut") + "</h3>" + lista(c.onde, "ol") +
         "<h3>🛠️ " + L("Como cortar", "How to cut") + "</h3>" + lista(c.como, "ul") +
         "<h3>🚫 " + L("Erros a evitar", "Mistakes to avoid") + "</h3>" + lista(c.erros, "ul");
@@ -6648,6 +6823,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.14.5": ["🎨 Guia de poda com desenhos: roseira (corte acima da gema), citrinos, oliveira em vaso, vinha vara+polegar, pessegueiro, macieira e esporões, lavanda, hortênsia, framboesa e os 3 cortes de ramo grosso — legendas em PT e EN", "🇬🇧 Pruning guide now illustrated with original diagrams for each plant type"],
   "0.14.4": ["📷 Correção importante: fotografias enormes ou em formatos que o telemóvel não descodificava na app (ex.: 50 MP/HEIC) passam a ser preparadas pela ponte nativa Android — identificação, diagnóstico, scan de cogumelos e fotos das tuas plantas", "🇬🇧 Fix: huge or HEIC photos the WebView could not decode are now prepared by the native Android bridge"],
   "0.14.3": ["📷 Identificação mais robusta: fotos preparadas uma a uma e mais leves, 1 nova tentativa automática com fotos mais pequenas se a ligação falhar, e erros com o detalhe real (HTTP/mensagem do Pl@ntNet/timeout) em vez de mensagem genérica", "🇬🇧 More robust identification: lighter sequential photo preparation, one automatic retry with smaller photos on connection failure, and real error details instead of a generic message"],
   "0.14.2": ["✂️ Guia de poda agora específico por tipo: roseiras (poda forte, gema externa), citrinos (leve, porta-enxerto), pessegueiro vs cerejeira, vinha vara/polegar, kiwi, oliveira, figueira, framboesa, hortênsia, lavanda/alecrim e mais — cada um com quando, onde, como e erros a evitar, em PT e EN", "🇬🇧 Pruning guide now specific by type: roses vs citrus vs hydrangea vs grapevine and more, each with when/where/how and mistakes to avoid"],
