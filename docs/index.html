@@ -3248,6 +3248,61 @@ function planoFotoIdentificacao(tentativa, totalFotos) {
    descodifica com inSampleSize + EXIF e devolve JPEG reduzido.
    Limite do original: acima disto nem vale enviar à ponte (memória). */
 var LIMITE_FOTO_ORIGINAL_BYTES = 25 * 1024 * 1024;
+/* REGRESSÃO v0.14.6: no WebView Android, o File de <input type=file> pode
+   perder a permissão de leitura depois da seleção (erro "The requested
+   file could not be read, typically due to permission problems...").
+   Por isso os bytes são lidos IMEDIATAMENTE no evento change e guardados
+   em memória (ArrayBuffer + Blob cópia); canvas/ponte/miniaturas usam
+   sempre a cópia, nunca o File original outra vez. */
+function lerBytesFotoImediato(ficheiro) {
+  function viaFileReader() {
+    return new Promise(function (resolver, rejeitar) {
+      if (typeof FileReader === "undefined") {
+        rejeitar(new Error("leitura de ficheiro indisponível")); return;
+      }
+      var leitor = new FileReader();
+      leitor.onload = function () { resolver(leitor.result); };
+      leitor.onerror = function () {
+        rejeitar(new Error(String(leitor.error && leitor.error.message ||
+          "não consegui ler o ficheiro da foto")));
+      };
+      try { leitor.readAsArrayBuffer(ficheiro); }
+      catch (e) { rejeitar(e); }
+    });
+  }
+  if (ficheiro && ficheiro.arrayBuffer) {
+    var promessa;
+    try { promessa = ficheiro.arrayBuffer(); }
+    catch (e) { promessa = Promise.reject(e); }
+    return Promise.resolve(promessa).catch(function () {
+      return viaFileReader();
+    });
+  }
+  return viaFileReader();
+}
+function capturarFotoImediata(ficheiro) {
+  /* chamada sincronicamente no change: arrayBuffer() arranca já */
+  var leitura = lerBytesFotoImediato(ficheiro);
+  return leitura.then(function (buffer) {
+    if (!buffer || !buffer.byteLength)
+      throw new Error("foto vazia ou ilegível ao selecionar");
+    var copia = buffer.slice ? buffer.slice(0) : buffer;
+    var tipo = (ficheiro && ficheiro.type) || "image/jpeg";
+    var blob = null;
+    try { blob = new Blob([copia], { type: tipo }); } catch (e) { }
+    return { capturada: true, name: (ficheiro && ficheiro.name) || "foto.jpg",
+             size: copia.byteLength, type: tipo, buffer: copia, blob: blob };
+  });
+}
+function blobFotoCapturada(foto) {
+  if (!foto) return null;
+  if (foto.blob) return foto.blob;
+  if (foto.buffer) {
+    try { return new Blob([foto.buffer], { type: foto.type || "image/jpeg" }); }
+    catch (e) { return null; }
+  }
+  return foto; /* File/Blob antigo, compatibilidade */
+}
 var LIMITE_PIXEIS_CANVAS = 24 * 1000 * 1000;
 function planoFallbackFotoNativo(info) {
   info = info || {};
@@ -4743,6 +4798,8 @@ return {
   LIMITE_FOTO_ORIGINAL_BYTES: LIMITE_FOTO_ORIGINAL_BYTES,
   LIMITE_PIXEIS_CANVAS: LIMITE_PIXEIS_CANVAS,
   planoFallbackFotoNativo: planoFallbackFotoNativo,
+  capturarFotoImediata: capturarFotoImediata,
+  blobFotoCapturada: blobFotoCapturada,
   validarFotoNativa: validarFotoNativa,
   transformacaoExif: transformacaoExif,
   proximoMes: proximoMes, tarefasDaPlanta: tarefasDaPlanta,
@@ -5366,12 +5423,15 @@ function ligarScanCogumelos() {
   input.addEventListener("change", function () {
     var f = input.files && input.files[0];
     if (!f) return;
+    var capturaScan = BV.capturarFotoImediata(f); /* bytes já, no change */
     input.value = "";
     $("resultado-scan-cogumelos").innerHTML = '<div class="vazio">⏳ ' +
       L("A preparar a fotografia…", "Preparing the photo…") + "</div>";
     /* mesmo caminho robusto da identificação: canvas ou ponte nativa */
-    fotoParaJpeg(f, { maxDim: 1024, qualidade: 0.82,
-                      orcamentoFoto: 700000 }).then(function (jpeg) {
+    capturaScan.then(function (captura) {
+      return fotoParaJpeg(captura, { maxDim: 1024, qualidade: 0.82,
+                      orcamentoFoto: 700000 });
+    }).then(function (jpeg) {
       var url = "data:image/jpeg;base64," + jpeg.base64;
       var img = new Image();
       img.onload = function () {
@@ -5707,13 +5767,28 @@ var fotosEscolhidas = []; /* {ficheiro, url, orgao} */
 $("btn-escolher-fotos").addEventListener("click", function () { $("input-fotos").click(); });
 $("input-fotos").addEventListener("change", function (e) {
   var ficheiros = Array.prototype.slice.call(e.target.files || []);
-  ficheiros.forEach(function (f) {
-    if (fotosEscolhidas.length >= 5) return;
-    if (f.type && f.type.indexOf("image/") !== 0) return;
-    fotosEscolhidas.push({ ficheiro: f, url: URL.createObjectURL(f), orgao: "auto" });
-  });
   e.target.value = "";
-  desenharFotos();
+  /* ler os bytes JÁ, ainda no change: o File pode perder permissão depois */
+  var capturas = ficheiros
+    .filter(function (f) { return !f.type || f.type.indexOf("image/") === 0; })
+    .slice(0, Math.max(0, 5 - fotosEscolhidas.length))
+    .map(function (f) { return BV.capturarFotoImediata(f); });
+  Promise.all(capturas.map(function (c) {
+    return c.catch(function (erro) { return { erroCaptura: erro }; });
+  })).then(function (resultados) {
+    var falhas = 0;
+    resultados.forEach(function (captura) {
+      if (!captura || captura.erroCaptura) { falhas++; return; }
+      if (fotosEscolhidas.length >= 5) return;
+      fotosEscolhidas.push({ ficheiro: captura,
+        url: URL.createObjectURL(BV.blobFotoCapturada(captura)),
+        orgao: "auto" });
+    });
+    desenharFotos();
+    if (falhas) $("estado-identificar").textContent =
+      "⚠️ Não consegui ler " + falhas + (falhas === 1 ? " fotografia" : " fotografias") +
+      " ao selecionar. Tenta escolher outra vez.";
+  });
 });
 function desenharFotos() {
   var orgaos = [["auto","🤖 Automático"],["leaf","🍃 Folha"],["flower","🌸 Flor"],
@@ -5898,16 +5973,10 @@ function ficheiroParaBase64(ficheiro) {
       Math.round(ficheiro.size / 1048576) + " MB; limite " +
       Math.round(BV.LIMITE_FOTO_ORIGINAL_BYTES / 1048576) +
       " MB) — escolhe uma versão mais pequena"));
-  var ler = (ficheiro && ficheiro.arrayBuffer)
-    ? ficheiro.arrayBuffer()
-    : new Promise(function (resolver, rejeitar) {
-        var leitor = new FileReader();
-        leitor.onload = function () { resolver(leitor.result); };
-        leitor.onerror = function () {
-          rejeitar(new Error("não consegui ler o ficheiro da foto"));
-        };
-        leitor.readAsArrayBuffer(ficheiro);
-      });
+  /* cópia capturada na seleção: nunca reler o File original */
+  var ler = (ficheiro && ficheiro.buffer)
+    ? Promise.resolve(ficheiro.buffer)
+    : BV.capturarFotoImediata(ficheiro).then(function (c) { return c.buffer; });
   return ler.then(function (buffer) {
     var bytes = new Uint8Array(buffer), partes = [];
     for (var i = 0; i < bytes.length; i += 32768)
@@ -5943,7 +6012,7 @@ function fotoNativaParaJpeg(ficheiro, plano) {
 function fotoCanvasParaJpeg(ficheiro, plano) {
   return new Promise(function (resolver, rejeitar) {
     var img = new Image();
-    var url = URL.createObjectURL(ficheiro);
+    var url = URL.createObjectURL(BV.blobFotoCapturada(ficheiro));
     var falhar = function (detalhe) {
       URL.revokeObjectURL(url);
       rejeitar(new Error(detalhe));
@@ -6328,18 +6397,30 @@ var diagFotoFicheiro = null, diagEspecie = "";
 $("diag-foto").addEventListener("change", function () {
   var f = $("diag-foto").files[0];
   if (!f) return;
-  diagFotoFicheiro = f; diagEspecie = "";
-  var url = URL.createObjectURL(f);
+  diagEspecie = "";
+  var capturaDiag = BV.capturarFotoImediata(f); /* bytes já, no change */
+  diagFotoFicheiro = null;
+  capturaDiag.then(function (captura) {
+    diagFotoFicheiro = captura;
+    var imgEl = $("diag-foto-img");
+    if (imgEl && imgEl.dataset.semPrevia) {
+      imgEl.src = URL.createObjectURL(BV.blobFotoCapturada(captura));
+      delete imgEl.dataset.semPrevia;
+    }
+  }).catch(function () { /* identificar mostra o erro */ });
+  var url = "";
   $("diag-foto-area").innerHTML =
-    '<img id="diag-foto-img" src="' + url + '" alt="A tua planta" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:10px">' +
+    '<img id="diag-foto-img" data-sem-previa="1" alt="A tua planta" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:10px">' +
     '<button class="btn" id="btn-diag-especie" style="width:100%;margin-top:8px">🔍 Identificar a espécie desta foto</button>' +
     '<p class="suave pequeno" id="diag-especie-estado"></p>';
   $("diag-foto-img").addEventListener("error", function () {
     var imgEl = $("diag-foto-img");
     if (!imgEl || imgEl.dataset.tentouNativo) return;
     imgEl.dataset.tentouNativo = "1";
-    fotoParaJpeg(diagFotoFicheiro, { maxDim: 640, qualidade: 0.72,
-      orcamentoFoto: 300000 }).then(function (jpeg) {
+    capturaDiag.then(function (captura) {
+      return fotoParaJpeg(captura, { maxDim: 640, qualidade: 0.72,
+      orcamentoFoto: 300000 });
+    }).then(function (jpeg) {
       imgEl.src = "data:image/jpeg;base64," + jpeg.base64;
     }).catch(function () { /* identificar mostra o erro com detalhe */ });
   });
@@ -6350,7 +6431,9 @@ $("diag-foto").addEventListener("change", function () {
     }
     var btn = $("btn-diag-especie");
     btn.disabled = true; btn.textContent = "⏳ A identificar…";
-    pedirIdentificacao([{ ficheiro: diagFotoFicheiro, orgao: "auto" }])
+    capturaDiag.then(function (captura) {
+      return pedirIdentificacao([{ ficheiro: captura, orgao: "auto" }]);
+    })
       .then(function (json) {
         var res = BV.analisarPlantNet(json);
         if (res.length) {
@@ -6546,11 +6629,15 @@ function abrirFormularioPlanta(indice, fichaSugerida) {
   $("form-foto").addEventListener("change", function (e) {
     var f = (e.target.files || [])[0];
     if (!f) return;
-    redimensionarFoto(f, function (dados) {
+    var capturaForm = BV.capturarFotoImediata(f); /* bytes já, no change */
+    e.target.value = "";
+    capturaForm.then(function (captura) {
+    redimensionarFoto(captura, function (dados) {
       fotoNova = dados;
       $("form-foto-previa").innerHTML = dados
         ? '<img src="' + dados + '" alt="" style="width:100%;border-radius:14px;margin-top:8px">' : "";
     });
+    }).catch(function () { fotoNova = null; });
   });
   $("form-cancelar").addEventListener("click", fecharModal);
   $("form-guardar").addEventListener("click", function () {
@@ -6628,7 +6715,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.14.5";
+var VERSAO_APP = "0.14.6";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -6823,6 +6910,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.14.6": ["📷 Correção urgente: as fotografias escolhidas são lidas e guardadas em memória logo ao selecionar — acabou o erro de permissão ao identificar fotos grandes da galeria", "🇬🇧 Urgent fix: chosen photos are read into memory immediately on selection, ending the permission error when identifying large gallery photos"],
   "0.14.5": ["🎨 Guia de poda com desenhos: roseira (corte acima da gema), citrinos, oliveira em vaso, vinha vara+polegar, pessegueiro, macieira e esporões, lavanda, hortênsia, framboesa e os 3 cortes de ramo grosso — legendas em PT e EN", "🇬🇧 Pruning guide now illustrated with original diagrams for each plant type"],
   "0.14.4": ["📷 Correção importante: fotografias enormes ou em formatos que o telemóvel não descodificava na app (ex.: 50 MP/HEIC) passam a ser preparadas pela ponte nativa Android — identificação, diagnóstico, scan de cogumelos e fotos das tuas plantas", "🇬🇧 Fix: huge or HEIC photos the WebView could not decode are now prepared by the native Android bridge"],
   "0.14.3": ["📷 Identificação mais robusta: fotos preparadas uma a uma e mais leves, 1 nova tentativa automática com fotos mais pequenas se a ligação falhar, e erros com o detalhe real (HTTP/mensagem do Pl@ntNet/timeout) em vez de mensagem genérica", "🇬🇧 More robust identification: lighter sequential photo preparation, one automatic retry with smaller photos on connection failure, and real error details instead of a generic message"],
