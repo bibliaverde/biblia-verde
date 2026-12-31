@@ -210,6 +210,21 @@ nav.barra button.ativo .ico{transform:scale(1.15)}
 ol.passos{margin:6px 0;padding-left:22px}
 ol.passos li{margin:4px 0}
 .tarefa{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #edf1e7;font-size:14.5px}
+.colecao-titulo{margin:14px 0 2px;font-weight:700}
+.colecao-titulo:first-of-type{margin-top:4px}
+.quiz-foto{width:100%;max-height:300px;object-fit:cover;border-radius:14px;margin:6px 0}
+.quiz-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.quiz-opcoes .btn{min-height:52px}
+.quiz-opcoes .btn.certa{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.quiz-opcoes .btn.errada{background:#fde8e4;color:#b03a2a;border-color:var(--perigo-linha)}
+table.comparar{width:100%;border-collapse:collapse;font-size:14px}
+table.comparar th,table.comparar td{padding:7px 6px;border-bottom:1px solid #edf1e7;vertical-align:top;text-align:left}
+table.comparar td:first-child{color:var(--suave);font-weight:600;width:26%}
+table.comparar img{width:100%;max-height:130px;object-fit:cover;border-radius:10px}
+.diario-item{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid #edf1e7;align-items:flex-start}
+.diario-item:last-child{border-bottom:none}
+.diario-item img{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:0 0 auto}
+.diario-item .quando{font-weight:700;font-size:13.5px;color:var(--suave)}
 .tarefa:last-child{border-bottom:none}
 .tarefa .ico{font-size:19px;line-height:1.2}
 .vazio{text-align:center;color:var(--suave);padding:22px 10px;font-size:14.5px}
@@ -388,6 +403,10 @@ try { window.BV_ACEITE = localStorage.getItem("bv_aceite_versao") === VERSAO_POL
     <div id="alertas-tempo"></div>
     <button class="btn grande" id="btn-fotografar-inicio">📷&nbsp; Identificar uma planta</button>
     <div class="cartao" style="margin-top:12px" id="cartao-planta-dia"></div>
+    <div class="cartao" id="cartao-colecoes"></div>
+    <div class="cartao" id="cartao-quiz"></div>
+    <div class="cartao" id="cartao-rega"></div>
+    <div class="cartao" id="cartao-truques"></div>
     <div class="cartao" id="cartao-desafio"></div>
     <div class="cartao" id="cartao-mes"></div>
     <div class="cartao" id="cartao-feira"></div>
@@ -548,6 +567,9 @@ try { window.BV_ACEITE = localStorage.getItem("bv_aceite_versao") === VERSAO_POL
     <h2>📖 Bíblia das plantas</h2>
     <input type="search" id="pesquisa" placeholder="🔍 Pesquisar: tomate, macieira, Solanum…">
     <div class="chips" id="filtros-cat"></div>
+    <div class="chips" id="filtros-rapidos" aria-label="Filtros rápidos"></div>
+    <p class="suave pequeno" id="nota-filtro-rapido"></p>
+    <button class="btn secundario" id="btn-comparar" style="width:100%;margin-bottom:10px">⚖️ Comparar duas plantas</button>
     <div class="grelha2">
       <select id="filtro-sol" aria-label="Filtrar por sol">
         <option value="">☀️ Qualquer sol</option>
@@ -595,6 +617,7 @@ try { window.BV_ACEITE = localStorage.getItem("bv_aceite_versao") === VERSAO_POL
     <h2>🪴 As minhas plantas</h2>
     <button class="btn grande" id="btn-nova-planta">➕&nbsp; Adicionar planta</button>
     <div style="height:12px"></div>
+    <div class="cartao" id="cartao-sazonais" hidden></div>
     <div class="lista-plantas" id="lista-minhas"></div>
     <p class="rodape-nota">Guardado só neste telemóvel. Se desinstalares a app, estes dados apagam-se.</p>
   </section>
@@ -3388,6 +3411,317 @@ function tarefasDaPlanta(minha, zonaId, mesAtual) {
   return tarefas;
 }
 
+
+/* ---------------- FILTROS RÁPIDOS / COLEÇÕES (v0.15.0) ----------------
+   Classificações derivadas dos dados das fichas (texto de toxicidade,
+   meses de referência, facilidade). Originais da Bíblia Verde. */
+var DANINHAS_COMUNS = ["dente-de-leao","beldroega","silva","cardo","esteva",
+  "giesta","tojo","urze","hera","funcho","borragem","agriao","poejo",
+  "sabugueiro","murta","rosmaninho","aroeira","medronheiro","calendula",
+  "camomila","hipericao","figueira-da-india"];
+/* flora em que os meses "colher" da ficha são a floração (nas outras
+   espécies de flora são fruto/bolota, por isso ficam de fora) */
+var FLORA_FLORACAO = ["esteva","urze","rosmaninho","murta","giesta","tojo",
+  "poejo","cardo","loendro"];
+
+function ehToxica(p) {
+  /* retira as negações para não marcar "sem toxicidade"/"não tóxico" */
+  var t = String(p && p.tox || "")
+    .replace(/sem toxicidade relevante/gi, "")
+    .replace(/considerada não tóxica/gi, "")
+    .replace(/não tóxic[oa]s?/gi, "")
+    .replace(/toxicidade baixa/gi, "");
+  return /tóxic|cianogén|cianeto|venenos|taxina/i.test(t);
+}
+function seguraParaAnimais(p) {
+  /* só quando a ficha o diz explicitamente — nunca inferir segurança */
+  return /segur[oa] para (animais|cães)|não tóxic[oa] (—|para|conhecida para)/i
+    .test(String(p && p.tox || ""));
+}
+function ehDaninhaComum(p) {
+  return !!p && DANINHAS_COMUNS.indexOf(p.id) >= 0;
+}
+function aFlorirNoMes(p, mes, zonaId) {
+  if (!p) return false;
+  var floracao = p.cat === "ornamentais" ||
+    (p.cat === "flora" && FLORA_FLORACAO.indexOf(p.id) >= 0);
+  if (!floracao) return false;
+  return mesesAjustados(p, "colher", zonaId).indexOf(mes) >= 0;
+}
+function filtroRapido(p, filtro, mes, zonaId) {
+  if (!filtro) return true;
+  if (filtro === "toxicas") return ehToxica(p);
+  if (filtro === "daninhas") return ehDaninhaComum(p);
+  if (filtro === "animais") return seguraParaAnimais(p);
+  if (filtro === "florir") return aFlorirNoMes(p, mes, zonaId);
+  return true;
+}
+function colecaoPlantas(tipo, mes, zonaId) {
+  var lista;
+  if (tipo === "toxicas") {
+    lista = PLANTAS.filter(ehToxica);
+    /* ornamentais/flora primeiro: são as que estão em casa e no jardim */
+    lista.sort(function (a, b) {
+      var pa = (a.cat === "ornamentais" || a.cat === "flora") ? 0 : 1;
+      var pb = (b.cat === "ornamentais" || b.cat === "flora") ? 0 : 1;
+      return pa - pb || a.nome.localeCompare(b.nome, "pt");
+    });
+    return lista;
+  }
+  if (tipo === "principiantes") {
+    lista = PLANTAS.filter(function (p) { return p.facil === 1 && !ehToxica(p); });
+    /* casa/horta primeiro, fáceis e que perdoam esquecimentos de rega */
+    var prio = { ornamentais:0, ervas:1, hortalicas:2, fruteiras:3, flora:4 };
+    lista.sort(function (a, b) {
+      return prio[a.cat] - prio[b.cat] || b.regaDias - a.regaDias ||
+        a.nome.localeCompare(b.nome, "pt");
+    });
+    return lista;
+  }
+  if (tipo === "florir")
+    return PLANTAS.filter(function (p) { return aFlorirNoMes(p, mes, zonaId); })
+      .sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt"); });
+  return [];
+}
+
+/* ---------------- USOS E CURIOSIDADES (v0.15.0) ----------------
+   Linhas geradas dos dados da própria ficha/categoria. Sem factos
+   médicos nem promessas: uso geral, épocas e avisos da ficha. */
+var MESES_CURTOS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug",
+                       "Sep","Oct","Nov","Dec"];
+function usosCuriosidades(p) {
+  if (!p) return [];
+  var linhas = [];
+  var usoCat = {
+    hortalicas: ["🥕 Cultiva-se para a cozinha: colhe na época indicada e consome fresco, bem lavado.",
+                 "🥕 Grown for the kitchen: harvest in the season shown and eat fresh, well washed."],
+    fruteiras: ["🍎 Cultiva-se pelo fruto: a época de colheita e a poda certas fazem a diferença de ano para ano.",
+                "🍎 Grown for its fruit: the right harvest season and pruning make the difference year after year."],
+    ervas: ["🌿 Erva aromática: usa em quantidades culinárias; óleos e extratos concentrados são outra conversa (vê a segurança).",
+            "🌿 Aromatic herb: use in culinary amounts; concentrated oils and extracts are a different matter (see safety)."],
+    ornamentais: ["🌸 Planta de enfeite: vale pela folhagem/flores e pelo sítio que ocupa em casa, varanda ou jardim.",
+                  "🌸 Ornamental plant: valued for its foliage/flowers and the spot it fills at home, on a balcony or in the garden."],
+    flora: ["🇵🇹 Planta da flora portuguesa: faz parte das paisagens e alimenta insetos e aves locais.",
+            "🇵🇹 A plant of the Portuguese flora: part of local landscapes and food for local insects and birds."]
+  }[p.cat];
+  if (usoCat) linhas.push({ pt: usoCat[0], en: usoCat[1] });
+
+  var floracao = p.cat === "ornamentais" ||
+    (p.cat === "flora" && FLORA_FLORACAO.indexOf(p.id) >= 0);
+  if (p.colher && p.colher.length) {
+    var mesesPt = p.colher.map(function (m) { return MESES_CURTOS[m - 1]; }).join(" · ");
+    var mesesEn = p.colher.map(function (m) { return MESES_CURTOS_EN[m - 1]; }).join(" · ");
+    if (floracao) linhas.push({
+      pt: "🌸 Floração de referência: " + mesesPt + " (o calendário ajusta ao teu distrito).",
+      en: "🌸 Reference flowering: " + mesesEn + " (the calendar adjusts to your district)." });
+    else linhas.push({
+      pt: "🧺 Colheita de referência: " + mesesPt + " (o calendário ajusta ao teu distrito).",
+      en: "🧺 Reference harvest: " + mesesEn + " (the calendar adjusts to your district)." });
+  }
+  if (ehDaninhaComum(p)) linhas.push({
+    pt: "🌿 Comum/espontânea em Portugal: aparece sem ser semeada em bermas, muros e terrenos — nem sempre é «erva má», mas controla onde não a queres.",
+    en: "🌿 Common/spontaneous in Portugal: it turns up unsown on verges, walls and rough ground — not always a «bad weed», but keep it in check where you don't want it." });
+  if (ehToxica(p)) linhas.push({
+    pt: "☠️ Tem partes tóxicas: lê o aviso de segurança da ficha antes de manusear ou deixar ao alcance de crianças e animais.",
+    en: "☠️ It has toxic parts: read the safety note in this profile before handling it or leaving it within reach of children and pets." });
+  else if (seguraParaAnimais(p)) linhas.push({
+    pt: "🐾 Considerada segura para animais domésticos — mesmo assim não é comida: vigia roeduras e mantém a terra e adubos fora do alcance.",
+    en: "🐾 Considered safe for pets — still not food: watch for nibbling and keep soil and fertilisers out of reach." });
+  if (p.tmin >= 8) linhas.push({
+    pt: "🥶 Sensível ao frio: abaixo de cerca de " + p.tmin + " °C sofre — no inverno, abrigo ou interior luminoso.",
+    en: "🥶 Cold-sensitive: it suffers below about " + p.tmin + " °C — in winter, shelter or a bright indoor spot." });
+  else if (p.tmin <= -10) linhas.push({
+    pt: "❄️ Rústica: depois de estabelecida aguenta geadas fortes (até cerca de " + p.tmin + " °C).",
+    en: "❄️ Hardy: once established it withstands hard frosts (down to about " + p.tmin + " °C)." });
+  if (p.regaDias >= 10) linhas.push({
+    pt: "💧 Poupa água: regas espaçadas chegam (verificar a cada ~" + p.regaDias + " dias) — o erro comum é regar demais.",
+    en: "💧 Water-wise: spaced-out watering is enough (check every ~" + p.regaDias + " days) — the common mistake is overwatering." });
+  if (p.facil === 1) linhas.push({
+    pt: "🌱 Boa para principiantes: das plantas mais fáceis da Bíblia Verde.",
+    en: "🌱 Beginner-friendly: one of the easiest plants in Bíblia Verde." });
+  return linhas.slice(0, 5);
+}
+
+/* ---------------- TRUQUES E DICAS (v0.15.0) ----------------
+   Textos originais, selo de evidência honesto:
+   funciona = ajuda mesmo (com limites) · depende = só em casos
+   certos · mito = não faças, pode prejudicar. */
+var TRUQUES_DICAS = [
+  { id:"acucar-agua", selo:"mito",
+    tituloPt:"Açúcar na água da rega", tituloEn:"Sugar in the watering can",
+    textoPt:"A planta não «come» açúcar pela raiz: faz fotossíntese. O açúcar alimenta micróbios e fungos no solo, atrai formigas e pode apodrecer raízes. Água limpa chega.",
+    textoEn:"Plants don't «eat» sugar through their roots: they photosynthesise. Sugar feeds soil microbes and fungi, attracts ants and can rot roots. Plain water is enough." },
+  { id:"vinagre", selo:"depende",
+    tituloPt:"Vinagre: herbicida e acidificante", tituloEn:"Vinegar: weedkiller and acidifier",
+    textoPt:"Puro, queima folhas de ervas daninhas jovens (contacto, não mata a raiz). Diluído acidifica só pontualmente e por pouco tempo; em excesso queima folhas e prejudica a vida do solo. Longe das plantas que queres manter.",
+    textoEn:"Undiluted, it scorches young weed leaves (contact only, roots survive). Diluted it acidifies briefly and locally; too much burns leaves and harms soil life. Keep it away from plants you want to keep." },
+  { id:"casca-banana", selo:"depende",
+    tituloPt:"Casca de banana como adubo", tituloEn:"Banana peel as fertiliser",
+    textoPt:"Tem algum potássio, mas muito pouco e libertado devagar; enterrada inteira apodrece e atrai mosquinhas. Melhor no compostor. «Água de casca de banana» é quase só água.",
+    textoEn:"It has some potassium, but very little and released slowly; buried whole it rots and attracts fruit flies. Better in the compost. «Banana peel water» is mostly just water." },
+  { id:"borra-cafe", selo:"depende",
+    tituloPt:"Borra de café no solo", tituloEn:"Coffee grounds on the soil",
+    textoPt:"Acidifica ligeiramente e dá azoto devagar, mas em camada grossa compacta, ganha bolor e pode travar germinação. Usa fina, misturada com composto, e só de vez em quando.",
+    textoEn:"It acidifies slightly and adds nitrogen slowly, but a thick layer compacts, goes mouldy and can hinder germination. Use it thin, mixed into compost, and only now and then." },
+  { id:"agua-arroz", selo:"depende",
+    tituloPt:"Água de lavar arroz", tituloEn:"Rice-washing water",
+    textoPt:"O amido alimenta micróbios do solo, mas a água azeda depressa e pode cheirar mal e atrair pragas em vaso. Se usares, sem sal, fresca e raramente — não é adubo completo.",
+    textoEn:"The starch feeds soil microbes, but the water sours quickly and can smell and attract pests in pots. If you use it, unsalted, fresh and rarely — it is not a complete fertiliser." },
+  { id:"canela", selo:"funciona",
+    tituloPt:"Canela contra fungos suaves", tituloEn:"Cinnamon against mild fungi",
+    textoPt:"Um pouco de canela em pó em cortes, estacas e sementeiras ajuda contra bolores superficiais (antifúngico suave). Não cura doenças instaladas nem substitui boa ventilação e rega certa.",
+    textoEn:"A dusting of cinnamon on cuts, cuttings and seedlings helps against surface moulds (mild antifungal). It doesn't cure established disease or replace good airflow and correct watering." },
+  { id:"leite-oidio", selo:"funciona",
+    tituloPt:"Leite diluído para o oídio", tituloEn:"Diluted milk for powdery mildew",
+    textoPt:"Pulverizar leite diluído (cerca de 1 parte para 9 de água) em dia de sol ajuda a travar o oídio em curgetes, roseiras e afins; repetir semanalmente. Excesso deixa cheiro e resíduos — moderação.",
+    textoEn:"Spraying diluted milk (about 1 part to 9 of water) on a sunny day helps check powdery mildew on courgettes, roses and the like; repeat weekly. Too much leaves smell and residue — moderation." },
+  { id:"aspirina", selo:"depende",
+    tituloPt:"Aspirina na água", tituloEn:"Aspirin in the water",
+    textoPt:"O ácido salicílico é um sinal de defesa das plantas, mas os resultados caseiros são mistos e a dose errada queima raízes e folhas. Não é rotina recomendada; saúde da planta vem de luz, rega e solo.",
+    textoEn:"Salicylic acid is a plant defence signal, but home results are mixed and the wrong dose burns roots and leaves. Not a recommended routine; plant health comes from light, water and soil." },
+  { id:"gelo-orquidea", selo:"mito",
+    tituloPt:"Gelo para regar orquídeas", tituloEn:"Ice cubes for orchids",
+    textoPt:"Orquídeas tropicais não gostam de frio nas raízes: o gelo pode queimar tecidos e rega de forma desigual. Água à temperatura ambiente, escorrendo bem, é o certo.",
+    textoEn:"Tropical orchids dislike cold on their roots: ice can burn tissue and waters unevenly. Room-temperature water, draining well, is the way." },
+  { id:"casca-ovo", selo:"depende",
+    tituloPt:"Casca de ovo = cálcio", tituloEn:"Eggshell = calcium",
+    textoPt:"É cálcio, mas libertado ao longo de anos; pedaços na terra quase não alimentam a planta desta época. Moída fina e no composto ajuda a longo prazo. Podridão apical resolve-se sobretudo com rega regular.",
+    textoEn:"It is calcium, but released over years; chunks in the soil barely feed this season's plant. Finely ground in compost it helps long-term. Blossom-end rot is mostly fixed with regular watering." },
+  { id:"sal-epsom", selo:"depende",
+    tituloPt:"Sal de Epsom (sulfato de magnésio)", tituloEn:"Epsom salt (magnesium sulphate)",
+    textoPt:"Só ajuda se houver mesmo falta de magnésio (folhas velhas amarelas entre nervuras). Sem deficiência, o excesso desequilibra o solo e pode travar outros nutrientes. Não é adubo geral.",
+    textoEn:"It only helps with a real magnesium deficiency (older leaves yellowing between veins). Without one, excess unbalances the soil and can block other nutrients. It is not a general fertiliser." }
+];
+
+/* ---------------- COMPARADOR (v0.15.0) ---------------- */
+function mesesTexto(meses) {
+  if (!meses || !meses.length) return "—";
+  return meses.map(function (m) { return MESES_CURTOS[m - 1]; }).join(" · ");
+}
+function compararPlantas(a, b, zonaId) {
+  if (!a || !b) return [];
+  var solPt = { pleno:"Sol pleno", meia:"Meia-sombra", sombra:"Sombra" };
+  var facilPt = { 1:"Fácil", 2:"Médio", 3:"Exigente" };
+  function linha(chave, pt, en, va, vb) {
+    return { chave:chave, pt:pt, en:en, a:String(va), b:String(vb) };
+  }
+  return [
+    linha("categoria","Categoria","Category",
+      CATEGORIAS[a.cat].nome, CATEGORIAS[b.cat].nome),
+    linha("sol","Sol","Sun", solPt[a.sol] || a.sol, solPt[b.sol] || b.sol),
+    linha("facilidade","Facilidade","Difficulty",
+      facilPt[a.facil] || a.facil, facilPt[b.facil] || b.facil),
+    linha("rega","Rega","Watering", a.rega, b.rega),
+    linha("regaDias","Verificar rega","Check watering",
+      "a cada ~" + a.regaDias + (a.regaDias === 1 ? " dia" : " dias"),
+      "a cada ~" + b.regaDias + (b.regaDias === 1 ? " day" : " days")),
+    linha("solo","Solo","Soil", a.solo, b.solo),
+    linha("ph","pH do solo","Soil pH", a.ph, b.ph),
+    linha("semear","Semear","Sow",
+      mesesTexto(mesesAjustados(a, "semear", zonaId)),
+      mesesTexto(mesesAjustados(b, "semear", zonaId))),
+    linha("plantar","Plantar","Plant",
+      mesesTexto(mesesAjustados(a, "plantar", zonaId)),
+      mesesTexto(mesesAjustados(b, "plantar", zonaId))),
+    linha("podar","Podar","Prune",
+      mesesTexto(mesesAjustados(a, "podar", zonaId)),
+      mesesTexto(mesesAjustados(b, "podar", zonaId))),
+    linha("colher","Colher / florir","Harvest / flowering",
+      mesesTexto(mesesAjustados(a, "colher", zonaId)),
+      mesesTexto(mesesAjustados(b, "colher", zonaId))),
+    linha("tmin","Temperatura mínima","Minimum temperature",
+      a.tmin + " °C", b.tmin + " °C"),
+    linha("tox","Segurança","Safety", a.tox, b.tox)
+  ];
+}
+
+/* ---------------- QUIZ (v0.15.0) ---------------- */
+function gerarQuiz(aleatorio) {
+  var rnd = typeof aleatorio === "function" ? aleatorio : Math.random;
+  function baralhar(lista) {
+    var copia = lista.slice();
+    for (var i = copia.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var tmp = copia[i]; copia[i] = copia[j]; copia[j] = tmp;
+    }
+    return copia;
+  }
+  var correta = PLANTAS[Math.floor(rnd() * PLANTAS.length)];
+  var mesmaCat = PLANTAS.filter(function (p) {
+    return p.id !== correta.id && p.cat === correta.cat; });
+  var outras = PLANTAS.filter(function (p) {
+    return p.id !== correta.id && p.cat !== correta.cat; });
+  var distratores = baralhar(mesmaCat).concat(baralhar(outras)).slice(0, 3);
+  var opcoes = baralhar([correta].concat(distratores));
+  return { corretaId: correta.id,
+           opcoesIds: opcoes.map(function (p) { return p.id; }) };
+}
+
+/* ---------------- CALCULADORA DE REGA (v0.15.0) ----------------
+   Estimativa simples e honesta a partir do diâmetro do vaso,
+   estação, exposição e sede da planta. O dedo no solo manda. */
+function calcularRega(opcoes) {
+  opcoes = opcoes || {};
+  var d = Number(opcoes.diametroCm) || 20;
+  d = Math.max(8, Math.min(80, d));
+  var estacao = ["primavera","verao","outono","inverno"]
+    .indexOf(opcoes.estacao) >= 0 ? opcoes.estacao : "primavera";
+  var sol = ["pleno","meia","sombra"].indexOf(opcoes.sol) >= 0
+    ? opcoes.sol : "meia";
+  var sede = ["pouca","normal","muita"].indexOf(opcoes.sede) >= 0
+    ? opcoes.sede : "normal";
+  /* volume aproximado do substrato (vaso cónico típico) */
+  var volumeLitros = Math.PI * Math.pow(d / 2, 2) * (d * 0.85) / 1000;
+  var fatorEstacao = { primavera:1, verao:1.25, outono:0.85, inverno:0.6 }[estacao];
+  var fatorSol = { pleno:1.15, meia:1, sombra:0.8 }[sol];
+  var fatorSede = { pouca:0.7, normal:1, muita:1.35 }[sede];
+  var ml = Math.round(volumeLitros * 1000 * 0.12 *
+    fatorEstacao * fatorSol * fatorSede / 10) * 10;
+  ml = Math.max(50, Math.min(5000, ml));
+  var diasBase = { primavera:3, verao:2, outono:4, inverno:7 }[estacao];
+  var diasSede = { pouca:1.6, normal:1, muita:0.6 }[sede];
+  var diasSol = { pleno:0.85, meia:1, sombra:1.2 }[sol];
+  var dias = Math.max(1, Math.min(14,
+    Math.round(diasBase * diasSede * diasSol)));
+  return { ml: ml, litros: Math.round(ml / 10) / 100, dias: dias,
+           volumeLitros: Math.round(volumeLitros * 10) / 10 };
+}
+
+/* ---------------- DIÁRIO FOTOGRÁFICO (v0.15.0) ---------------- */
+function adicionarEntradaDiario(diario, entrada, limite) {
+  var lista = Array.isArray(diario) ? diario.slice() : [];
+  if (!entrada || (!entrada.foto && !entrada.nota)) return lista;
+  lista.push({ data: String(entrada.data || ""),
+               foto: entrada.foto || null,
+               nota: String(entrada.nota || "") });
+  lista.sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+  return lista.slice(0, limite || 30);
+}
+
+/* ---------------- TAREFAS SAZONAIS DO MÊS (v0.15.0) ---------------- */
+function tarefasSazonaisDoMes(minhas, zonaId, mesAtual) {
+  var tipos = [["podar","✂️","Podar"],["colher","🧺","Colher"],
+               ["semear","🌱","Semear"],["plantar","🪴","Plantar/transplantar"]];
+  var saida = [];
+  (minhas || []).forEach(function (minha) {
+    var ficha = minha && minha.fichaId ? plantaPorId(minha.fichaId) : null;
+    if (!ficha) return;
+    tipos.forEach(function (item) {
+      if (mesesAjustados(ficha, item[0], zonaId).indexOf(mesAtual) >= 0)
+        saida.push({ nome: minha.nome, fichaId: ficha.id, tipo: item[0],
+                     icone: item[1],
+                     texto: item[2] + " — é este mês (" +
+                       MESES[mesAtual - 1] + ")!" });
+    });
+  });
+  var ordem = { podar:0, colher:1, semear:2, plantar:3 };
+  saida.sort(function (a, b) {
+    return ordem[a.tipo] - ordem[b.tipo] ||
+      String(a.nome).localeCompare(String(b.nome), "pt");
+  });
+  return saida;
+}
+
 /* ---------------- GUIA DE PODA ----------------
    Classificação por tipo de poda (a app NÃO vê os ramos exatos numa foto:
    o guia é por espécie e época, honesto na interface). */
@@ -4803,6 +5137,15 @@ return {
   validarFotoNativa: validarFotoNativa,
   transformacaoExif: transformacaoExif,
   proximoMes: proximoMes, tarefasDaPlanta: tarefasDaPlanta,
+  DANINHAS_COMUNS: DANINHAS_COMUNS, FLORA_FLORACAO: FLORA_FLORACAO,
+  ehToxica: ehToxica, seguraParaAnimais: seguraParaAnimais,
+  ehDaninhaComum: ehDaninhaComum, aFlorirNoMes: aFlorirNoMes,
+  filtroRapido: filtroRapido, colecaoPlantas: colecaoPlantas,
+  usosCuriosidades: usosCuriosidades, TRUQUES_DICAS: TRUQUES_DICAS,
+  compararPlantas: compararPlantas, gerarQuiz: gerarQuiz,
+  calcularRega: calcularRega,
+  adicionarEntradaDiario: adicionarEntradaDiario,
+  tarefasSazonaisDoMes: tarefasSazonaisDoMes,
   tipoPoda: tipoPoda, guiaPoda: guiaPoda, TIPOS_PODA: TIPOS_PODA,
   CONTEUDO_PODA: CONTEUDO_PODA, DESENHOS_PODA: DESENHOS_PODA,
   desenhoPoda: desenhoPoda, mostrarTresCortes: mostrarTresCortes,
@@ -5099,6 +5442,10 @@ function partilharTexto(texto) {
 /* ---------- início ---------- */
 function desenharInicio() {
   desenharExtrasInicio();
+  desenharColecoes();
+  desenharQuiz();
+  desenharCalculadoraRega();
+  desenharTruques();
   var mes = new Date().getMonth() + 1;
   var cal = BV.calendarioMes(mes, defs.zona);
   function resumo(titulo, lista) {
@@ -5143,15 +5490,272 @@ function desenharInicio() {
 }
 var btnPartApp = $("btn-partilhar-app");
 if (btnPartApp) btnPartApp.addEventListener("click", function () {
-  partilharTexto("🌿 Bíblia Verde — app gratuita para quem cultiva em Portugal: 224 fichas, 100 cogumelos, calendário por distrito, diagnóstico, sementes e meteorologia.\n📱 Android: https://github.com/bibliaverde/biblia-verde/releases/latest\n🍏 iPhone: https://bibliaverde.github.io/biblia-verde/");
+  partilharTexto("🌿 Bíblia Verde — app gratuita para quem cultiva em Portugal: 224 fichas, 100 cogumelos, calendário por distrito, diagnóstico, sementes e meteorologia.\n🧪 Dicas verificadas — quem confia na Bíblia Verde não mata a planta com açúcar.\n📱 Android: https://github.com/bibliaverde/biblia-verde/releases/latest\n🍏 iPhone: https://bibliaverde.github.io/biblia-verde/");
 });
 $("btn-fotografar-inicio").addEventListener("click", function () {
   window.irPara("identificar");
   mostrarAbaIdentificar("foto");
 });
 
+
+/* ---------- coleções, quiz, calculadora, truques (v0.15.0) ---------- */
+function chipsColecao(lista, limite) {
+  return '<div class="chips">' + lista.slice(0, limite).map(function (p) {
+    return '<button class="chip" data-ficha="' + p.id + '">' + p.emoji + " " +
+      esc(p.nome) + "</button>";
+  }).join("") + "</div>";
+}
+function desenharColecoes() {
+  var mes = new Date().getMonth() + 1;
+  var tox = BV.colecaoPlantas("toxicas", mes, defs.zona);
+  var prin = BV.colecaoPlantas("principiantes", mes, defs.zona);
+  var flor = BV.colecaoPlantas("florir", mes, defs.zona);
+  $("cartao-colecoes").innerHTML =
+    "<h3>🧭 " + L("Coleções para explorar", "Collections to explore") + "</h3>" +
+    '<p class="colecao-titulo">☠️ ' + L("Plantas tóxicas a conhecer", "Toxic plants to know") +
+    ' <span class="suave pequeno">(' + tox.length + ")</span></p>" +
+    '<p class="suave pequeno">' + L("Com partes tóxicas segundo a ficha — conhecer para manusear em segurança e manter longe de crianças e animais.",
+      "With toxic parts according to their profile — know them to handle safely and keep away from children and pets.") + "</p>" +
+    chipsColecao(tox, 6) +
+    '<button class="btn secundario" data-colecao="toxicas">' + L("Ver todas as tóxicas", "See all toxic plants") + "</button>" +
+    '<p class="colecao-titulo">🌱 ' + L("Para principiantes", "For beginners") +
+    ' <span class="suave pequeno">(' + prin.length + ")</span></p>" +
+    '<p class="suave pequeno">' + L("Fáceis, tolerantes a esquecimentos e sem partes tóxicas na ficha.",
+      "Easy, forgiving of forgetfulness and with no toxic parts in their profile.") + "</p>" +
+    chipsColecao(prin, 6) +
+    '<button class="btn secundario" data-colecao="principiantes">' + L("Ver fáceis na Bíblia", "See easy plants in the Bible") + "</button>" +
+    '<p class="colecao-titulo">🌸 ' + L("A florir agora no teu distrito", "Flowering now in your district") +
+    " — " + esc(BV.zonaPorId(defs.zona).nome) +
+    ' <span class="suave pequeno">(' + flor.length + ")</span></p>" +
+    (flor.length ? chipsColecao(flor, 8)
+      : '<p class="suave pequeno">' + L("Este mês nenhuma ornamental da base está em floração de referência no teu distrito.",
+          "This month no ornamental in the database is in reference flowering in your district.") + "</p>") +
+    '<button class="btn secundario" data-colecao="florir">' + L("Ver a florir este mês", "See flowering this month") + "</button>";
+  ligarBotoesFicha($("cartao-colecoes"));
+  $("cartao-colecoes").querySelectorAll("[data-colecao]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var tipo = b.getAttribute("data-colecao");
+      if (tipo === "principiantes") { $("filtro-facil").value = "1"; filtroRapidoAtivo = ""; }
+      else filtroRapidoAtivo = tipo;
+      desenharFiltrosRapidos(); desenharBiblia();
+      window.irPara("biblia");
+    });
+  });
+}
+
+var quizAtual = null, quizRespondido = false;
+function desenharQuiz() {
+  if (!quizAtual) { quizAtual = BV.gerarQuiz(); quizRespondido = false; }
+  var correta = BV.plantaPorId(quizAtual.corretaId);
+  var pontos = lerJSON("bv_quiz", { acertos: 0, total: 0 });
+  $("cartao-quiz").innerHTML =
+    "<h3>🎲 " + L("Quiz: que planta é esta?", "Quiz: what plant is this?") + "</h3>" +
+    '<img class="quiz-foto" src="img/' + correta.id + '.jpg" alt="' +
+    L("Fotografia de uma planta para adivinhar", "Photo of a plant to guess") +
+    '" onerror="this.remove()">' +
+    '<div class="quiz-opcoes">' + quizAtual.opcoesIds.map(function (id) {
+      var p = BV.plantaPorId(id);
+      return '<button class="btn secundario" data-quiz="' + id + '">' +
+        p.emoji + " " + esc(p.nome) + "</button>";
+    }).join("") + "</div>" +
+    '<p class="suave pequeno" id="quiz-estado">' +
+    (pontos.total
+      ? L("Pontuação: ", "Score: ") + pontos.acertos + "/" + pontos.total
+      : L("Toca numa opção. As fotos são da própria base da Bíblia Verde.",
+          "Tap an option. Photos come from Bíblia Verde's own database.")) +
+    "</p>";
+  $("cartao-quiz").querySelectorAll("[data-quiz]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (quizRespondido) return;
+      quizRespondido = true;
+      var escolha = b.getAttribute("data-quiz");
+      var acertou = escolha === quizAtual.corretaId;
+      var pontos2 = lerJSON("bv_quiz", { acertos: 0, total: 0 });
+      pontos2.total++; if (acertou) pontos2.acertos++;
+      guardarJSON("bv_quiz", pontos2);
+      $("cartao-quiz").querySelectorAll("[data-quiz]").forEach(function (x) {
+        if (x.getAttribute("data-quiz") === quizAtual.corretaId)
+          x.classList.add("certa");
+        else if (x === b) x.classList.add("errada");
+        x.disabled = true;
+      });
+      $("quiz-estado").innerHTML =
+        (acertou ? "✅ " + L("Certo! É ", "Right! It's ")
+                 : "❌ " + L("Era ", "It was ")) +
+        "<b>" + esc(correta.nome) + "</b> (<i>" + esc(correta.cient) + "</i>). " +
+        L("Pontuação: ", "Score: ") + pontos2.acertos + "/" + pontos2.total + " " +
+        '<button class="btn secundario" id="quiz-seguinte">' +
+        L("Seguinte ➜", "Next ➜") + "</button> " +
+        '<button class="btn secundario" data-ficha="' + correta.id + '">' +
+        L("Ver ficha", "See profile") + "</button>";
+      ligarBotoesFicha($("cartao-quiz"));
+      $("quiz-seguinte").addEventListener("click", function () {
+        quizAtual = BV.gerarQuiz(); quizRespondido = false; desenharQuiz();
+      });
+    });
+  });
+}
+
+function desenharCalculadoraRega() {
+  var cartao = $("cartao-rega");
+  if (cartao.dataset.ligado) return;
+  cartao.dataset.ligado = "1";
+  var mes = new Date().getMonth() + 1;
+  var estacaoAtual = mes >= 3 && mes <= 5 ? "primavera"
+    : mes >= 6 && mes <= 8 ? "verao" : mes >= 9 && mes <= 11 ? "outono" : "inverno";
+  cartao.innerHTML =
+    "<h3>💧 " + L("Calculadora de rega (vaso)", "Watering calculator (pot)") + "</h3>" +
+    '<p class="suave pequeno">' + L("Estimativa simples a partir do vaso, da estação e da sede da planta. O dedo no solo manda: se ainda estiver húmido, espera.",
+      "A simple estimate from pot size, season and how thirsty the plant is. The finger-in-soil test rules: if still moist, wait.") + "</p>" +
+    '<label class="rotulo" for="rega-diametro">' + L("Diâmetro do vaso (cm)", "Pot diameter (cm)") + "</label>" +
+    '<input type="number" id="rega-diametro" min="8" max="80" value="20" inputmode="numeric">' +
+    '<div class="grelha2">' +
+    '<div><label class="rotulo" for="rega-estacao">' + L("Estação", "Season") + "</label>" +
+    '<select id="rega-estacao">' +
+    '<option value="primavera">' + L("Primavera", "Spring") + "</option>" +
+    '<option value="verao">' + L("Verão", "Summer") + "</option>" +
+    '<option value="outono">' + L("Outono", "Autumn") + "</option>" +
+    '<option value="inverno">' + L("Inverno", "Winter") + "</option></select></div>" +
+    '<div><label class="rotulo" for="rega-sol">' + L("Exposição", "Exposure") + "</label>" +
+    '<select id="rega-sol">' +
+    '<option value="pleno">' + L("Sol pleno", "Full sun") + "</option>" +
+    '<option value="meia" selected>' + L("Meia-sombra", "Partial shade") + "</option>" +
+    '<option value="sombra">' + L("Sombra / interior", "Shade / indoors") + "</option></select></div>" +
+    '<div><label class="rotulo" for="rega-sede">' + L("Sede da planta", "Plant thirst") + "</label>" +
+    '<select id="rega-sede">' +
+    '<option value="pouca">' + L("Pouca (suculentas…)", "Low (succulents…)") + "</option>" +
+    '<option value="normal" selected>' + L("Normal", "Normal") + "</option>" +
+    '<option value="muita">' + L("Muita (hortícolas…)", "High (vegetables…)") + "</option></select></div>" +
+    "</div>" +
+    '<p id="rega-resultado" style="margin-top:12px"></p>';
+  $("rega-estacao").value = estacaoAtual;
+  function atualizar() {
+    var r = BV.calcularRega({
+      diametroCm: Number($("rega-diametro").value),
+      estacao: $("rega-estacao").value,
+      sol: $("rega-sol").value,
+      sede: $("rega-sede").value
+    });
+    $("rega-resultado").innerHTML = "💧 <b>" +
+      (r.ml >= 1000 ? r.litros.toLocaleString("pt-PT") + " L" : r.ml + " ml") +
+      "</b> " + L("por rega, verificar a cada ~", "per watering, check every ~") +
+      r.dias + (r.dias === 1 ? L(" dia", " day") : L(" dias", " days")) +
+      ' <span class="suave pequeno">(' + L("vaso ≈ ", "pot ≈ ") +
+      r.volumeLitros.toLocaleString("pt-PT") + " L " +
+      L("de substrato; rega devagar até sair um pouco pelos furos e esvazia o prato",
+        "of substrate; water slowly until a little drains out and empty the saucer") +
+      ")</span>";
+  }
+  ["rega-diametro","rega-estacao","rega-sol","rega-sede"].forEach(function (id) {
+    $(id).addEventListener("input", atualizar);
+    $(id).addEventListener("change", atualizar);
+  });
+  atualizar();
+}
+
+function desenharTruques() {
+  if ($("cartao-truques").dataset.ligado) return;
+  $("cartao-truques").dataset.ligado = "1";
+  var selos = {
+    funciona: L("✅ Funciona", "✅ Works"),
+    depende: L("⚠️ Depende", "⚠️ It depends"),
+    mito: L("❌ Mito", "❌ Myth")
+  };
+  $("cartao-truques").innerHTML =
+    "<h3>🧪 " + L("Truques e dicas — com selo de evidência",
+                  "Tips and tricks — with an evidence seal") + "</h3>" +
+    '<p style="font-weight:700;margin:4px 0">' + L("Dicas verificadas — quem confia na Bíblia Verde não mata a planta com açúcar.",
+      "Verified tips — trust Bíblia Verde and you won't kill your plant with sugar.") + "</p>" +
+    '<p class="suave pequeno">' + L("Os truques que circulam por aí, avaliados sem rodeios: o que ajuda, o que só às vezes e o que é mito e pode prejudicar.",
+      "The tricks doing the rounds, assessed plainly: what helps, what only sometimes works and what is a myth that can do harm.") + "</p>" +
+    BV.TRUQUES_DICAS.map(function (t) {
+      return "<details><summary><b>" + selos[t.selo] + "</b> · " +
+        esc(L(t.tituloPt, t.tituloEn)) + "</summary>" +
+        '<p class="suave pequeno" style="margin:6px 0 10px">' +
+        esc(L(t.textoPt, t.textoEn)) + "</p></details>";
+    }).join("");
+}
+
+/* ---------- comparador (v0.15.0) ---------- */
+function abrirComparador(idA, idB) {
+  var ordenadas = BV.PLANTAS.slice().sort(function (a, b) {
+    return a.nome.localeCompare(b.nome, "pt"); });
+  function opcoes(selecionado) {
+    return ordenadas.map(function (p) {
+      return '<option value="' + p.id + '"' +
+        (p.id === selecionado ? " selected" : "") + ">" +
+        esc(p.nome) + " (" + esc(p.cient) + ")</option>";
+    }).join("");
+  }
+  var a = BV.plantaPorId(idA) || ordenadas[0];
+  var b = BV.plantaPorId(idB) || ordenadas[1];
+  var linhas = BV.compararPlantas(a, b, defs.zona);
+  abrirModal(
+    "<h2>⚖️ " + L("Comparar duas plantas", "Compare two plants") + "</h2>" +
+    '<div class="grelha2">' +
+    '<div><label class="rotulo" for="comp-a">' + L("Planta A", "Plant A") + "</label>" +
+    '<select id="comp-a">' + opcoes(a.id) + "</select></div>" +
+    '<div><label class="rotulo" for="comp-b">' + L("Planta B", "Plant B") + "</label>" +
+    '<select id="comp-b">' + opcoes(b.id) + "</select></div></div>" +
+    '<table class="comparar"><tr><td></td>' +
+    '<th><img src="img/' + a.id + '.jpg" alt="" onerror="this.remove()">' +
+    a.emoji + " " + esc(a.nome) + '<br><span class="suave pequeno"><i>' +
+    esc(a.cient) + "</i></span></th>" +
+    '<th><img src="img/' + b.id + '.jpg" alt="" onerror="this.remove()">' +
+    b.emoji + " " + esc(b.nome) + '<br><span class="suave pequeno"><i>' +
+    esc(b.cient) + "</i></span></th></tr>" +
+    linhas.map(function (l) {
+      return "<tr><td>" + esc(L(l.pt, l.en)) + "</td><td>" + esc(l.a) +
+        "</td><td>" + esc(l.b) + "</td></tr>";
+    }).join("") + "</table>" +
+    '<p class="suave pequeno">' + L("Meses ajustados ao teu distrito (" +
+      BV.zonaPorId(defs.zona).nome + "). Orientações gerais das fichas.",
+      "Months adjusted to your district (" + BV.zonaPorId(defs.zona).nome +
+      "). General guidance from the profiles.") + "</p>" +
+    '<div class="botoes-linha">' +
+    '<button class="btn secundario" data-ficha="' + a.id + '">' +
+    L("Ficha A", "Profile A") + "</button>" +
+    '<button class="btn secundario" data-ficha="' + b.id + '">' +
+    L("Ficha B", "Profile B") + "</button></div>"
+  );
+  ligarBotoesFicha(document.querySelector(".modal"));
+  $("comp-a").addEventListener("change", function () {
+    abrirComparador($("comp-a").value, $("comp-b").value); });
+  $("comp-b").addEventListener("change", function () {
+    abrirComparador($("comp-a").value, $("comp-b").value); });
+}
+
 /* ---------- bíblia ---------- */
 var filtroCat = "";
+var filtroRapidoAtivo = "";
+function desenharFiltrosRapidos() {
+  var chips = [["", L("🌍 Tudo", "🌍 Everything")],
+    ["toxicas", L("☠️ Tóxicas", "☠️ Toxic")],
+    ["daninhas", L("🌿 Daninhas/comuns", "🌿 Weeds/common")],
+    ["animais", L("🐾 Seguras p/ animais", "🐾 Pet-safe")],
+    ["florir", L("🌸 A florir este mês", "🌸 Flowering this month")]];
+  $("filtros-rapidos").innerHTML = chips.map(function (ch) {
+    return '<button class="chip' + (filtroRapidoAtivo === ch[0] ? " ativo" : "") +
+      '" data-rapido="' + ch[0] + '">' + ch[1] + "</button>";
+  }).join("");
+  $("filtros-rapidos").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      filtroRapidoAtivo = b.getAttribute("data-rapido");
+      desenharFiltrosRapidos(); desenharBiblia();
+    });
+  });
+  var notas = {
+    toxicas: L("Plantas com partes tóxicas segundo a ficha (inclui alimentos com partes perigosas, ex.: batata verde). Lê sempre o aviso de segurança de cada ficha.",
+      "Plants with toxic parts according to their profile (including foods with dangerous parts, e.g. green potato). Always read each profile's safety note."),
+    daninhas: L("Plantas comuns/espontâneas em Portugal: bermas, muros e terrenos. Nem sempre são «más» — várias alimentam polinizadores.",
+      "Common/spontaneous plants in Portugal: verges, walls and rough ground. Not always «bad» — several feed pollinators."),
+    animais: L("Só as que a ficha indica explicitamente como seguras/não tóxicas para animais. Mesmo assim não são comida: vigia roeduras e, em caso de ingestão com sintomas, fala com o veterinário.",
+      "Only those whose profile explicitly says safe/non-toxic for pets. Still not food: watch for nibbling and, if eaten with symptoms, talk to your vet."),
+    florir: L("Ornamentais (e flora de floração) em época de floração de referência este mês, ajustado ao teu distrito.",
+      "Ornamentals (and flowering flora) in reference flowering season this month, adjusted to your district.")
+  };
+  $("nota-filtro-rapido").textContent = notas[filtroRapidoAtivo] || "";
+}
 function desenharFiltrosCat() {
   var html = '<button class="chip' + (filtroCat === "" ? " ativo" : "") +
     '" data-cat="">🌍 Todas</button>';
@@ -5203,6 +5807,12 @@ var letraAtiva = "";
 function desenharBiblia() {
   var lista = BV.pesquisar($("pesquisa").value, filtroCat,
     $("filtro-sol").value, $("filtro-facil").value);
+  if (filtroRapidoAtivo) {
+    var mesRapido = new Date().getMonth() + 1;
+    lista = lista.filter(function (pl) {
+      return BV.filtroRapido(pl, filtroRapidoAtivo, mesRapido, defs.zona);
+    });
+  }
   if (letraAtiva)
     lista = lista.filter(function (pl) {
       return pl.nome.toLowerCase().normalize("NFD")
@@ -5260,7 +5870,11 @@ function abrirFicha(id) {
     BV.CATEGORIAS[p.cat].nome + "</p>" + fotoFichaHTML(p) +
     '<div><span class="etiqueta">' + rotuloSol(p.sol) + '</span>' +
     '<span class="etiqueta">' + rotuloFacil(p.facil) + '</span>' +
-    '<span class="etiqueta cinza">' + esc(p.ciclo) + "</span></div>" +
+    '<span class="etiqueta cinza">' + esc(p.ciclo) + "</span>" +
+    (BV.ehToxica(p) ? '<span class="etiqueta alerta">☠️ ' + L("Partes tóxicas", "Toxic parts") + "</span>" : "") +
+    (!BV.ehToxica(p) && BV.seguraParaAnimais(p) ? '<span class="etiqueta">🐾 ' + L("Segura p/ animais", "Pet-safe") + "</span>" : "") +
+    (BV.ehDaninhaComum(p) ? '<span class="etiqueta cinza">🌿 ' + L("Comum/espontânea", "Common/spontaneous") + "</span>" : "") +
+    "</div>" +
     linhaMeses("🌱 Semear", "semear") + linhaMeses("🪴 Plantar / transplantar", "plantar") +
     linhaMeses("✂️ Podar", "podar") + linhaMeses("🧺 Colher", "colher") +
     "<h3>📋 Ficha rápida</h3><table class='ficha'>" +
@@ -5273,6 +5887,10 @@ function abrirFicha(id) {
     "</table>" +
     "<h3>🌿 Cuidados</h3><p>" + esc(p.cuidados) + "</p>" +
     "<h3>🐛 Problemas comuns</h3><p>" + esc(p.problemas) + "</p>" +
+    "<h3>💡 " + L("Usos e curiosidades", "Uses and curiosities") + "</h3><ul style='margin:4px 0;padding-left:18px'>" +
+    BV.usosCuriosidades(p).map(function (l) {
+      return "<li>" + esc(L(l.pt, l.en)) + "</li>";
+    }).join("") + "</ul>" +
     '<div class="aviso">⚠️ <b>Segurança:</b> ' + esc(p.tox) + "</div>" +
     '<div class="botoes-linha">' +
     '<button class="btn" id="ficha-adicionar">🪴 Adicionar às minhas</button>' +
@@ -6460,7 +7078,26 @@ function guardarMinhas() {
   if (!guardarJSON("bv_minhas", minhas))
     alert("Não consegui guardar — o armazenamento do telemóvel pode estar cheio (fotos grandes). Apaga alguma foto e tenta outra vez.");
 }
+function desenharSazonais() {
+  var mes = new Date().getMonth() + 1;
+  var tarefas = BV.tarefasSazonaisDoMes(minhas, defs.zona, mes);
+  var cartao = $("cartao-sazonais");
+  if (!minhas.length) { cartao.hidden = true; return; }
+  cartao.hidden = false;
+  cartao.innerHTML = "<h3>🗓️ " +
+    L("Tarefas sazonais de ", "Seasonal tasks for ") + BV.MESES[mes - 1] +
+    " — " + esc(BV.zonaPorId(defs.zona).nome) + "</h3>" +
+    (tarefas.length
+      ? tarefas.map(function (t) {
+          return '<div class="tarefa"><span class="ico">' + t.icone +
+            "</span><div><b>" + esc(t.nome) + "</b> — " + esc(t.texto) +
+            "</div></div>";
+        }).join("")
+      : '<p class="suave">' + L("Nenhuma tarefa sazonal (podar/colher/semear/plantar) este mês para as tuas plantas ligadas a fichas. A rega continua a mandar no dia a dia.",
+          "No seasonal tasks (prune/harvest/sow/plant) this month for your plants linked to profiles. Watering still rules day to day.") + "</p>");
+}
 function desenharMinhas() {
+  desenharSazonais();
   if (!minhas.length) {
     $("lista-minhas").innerHTML =
       '<div class="vazio"><span class="grande-ico">🪴</span>Ainda não tens plantas guardadas.<br>' +
@@ -6507,6 +7144,32 @@ function abrirMinhaPlanta(indice) {
     (m.data ? " · desde " + new Date(m.data + "T12:00:00")
       .toLocaleDateString("pt-PT") : "") + "</p>" +
     (m.notas ? "<p>" + esc(m.notas) + "</p>" : "") +
+    "<h3>📸 " + L("Diário fotográfico", "Photo diary") + "</h3>" +
+    '<p class="suave pequeno">' + L("Regista o crescimento com fotografias e notas. Fica só neste telemóvel (máx. 30 registos por planta).",
+      "Track growth with photos and notes. Stored only on this phone (max. 30 entries per plant).") + "</p>" +
+    '<div id="diario-lista">' +
+    ((m.diario && m.diario.length)
+      ? m.diario.map(function (e, di) {
+          return '<div class="diario-item">' +
+            (e.foto ? '<img src="' + e.foto + '" alt="">' : '<span class="emoji">📝</span>') +
+            '<div style="flex:1"><span class="quando">' +
+            esc(e.data ? new Date(e.data + "T12:00:00").toLocaleDateString("pt-PT") : "") +
+            "</span>" + (e.nota ? "<div>" + esc(e.nota) + "</div>" : "") + "</div>" +
+            '<button class="btn perigo" data-diario-apagar="' + di +
+            '" aria-label="' + L("Apagar registo", "Delete entry") + '">🗑️</button></div>';
+        }).join("")
+      : '<p class="suave">' + L("Ainda sem registos. Tira a primeira fotografia e volta daqui a umas semanas para comparar.",
+          "No entries yet. Take the first photo and come back in a few weeks to compare.") + "</p>") +
+    "</div>" +
+    '<label class="rotulo" for="diario-nota">' + L("Nota (opcional)", "Note (optional)") + "</label>" +
+    '<input type="text" id="diario-nota" placeholder="' +
+    L("Ex.: primeiras flores, transplantei, podei…", "E.g.: first flowers, repotted, pruned…") + '">' +
+    '<div class="botoes-linha">' +
+    '<label class="btn" style="flex:1;text-align:center;cursor:pointer">📷 ' +
+    L("Adicionar foto ao diário", "Add photo to diary") +
+    '<input type="file" id="diario-foto" accept="image/*" hidden></label>' +
+    '<button class="btn secundario" id="diario-so-nota">📝 ' +
+    L("Guardar só nota", "Save note only") + "</button></div>" +
     (tarefas.length
       ? "<h3>✅ Tarefas e próximas épocas</h3>" + tarefas.map(function (t) {
           return '<div class="tarefa"><span class="ico">' + t.icone +
@@ -6519,6 +7182,42 @@ function abrirMinhaPlanta(indice) {
     '<button class="btn secundario" id="minha-editar">✏️ Editar</button>' +
     '<button class="btn perigo" id="minha-apagar">🗑️ Apagar</button></div>'
   );
+  function guardarEntradaDiario(foto) {
+    var nota = ($("diario-nota").value || "").trim();
+    if (!foto && !nota) return;
+    m.diario = BV.adicionarEntradaDiario(m.diario, {
+      data: new Date().toISOString().slice(0, 10), foto: foto, nota: nota
+    }, 30);
+    guardarMinhas();
+    abrirMinhaPlanta(indice);
+  }
+  $("diario-foto").addEventListener("change", function (e) {
+    var f = (e.target.files || [])[0];
+    if (!f) return;
+    var capturaDiario = BV.capturarFotoImediata(f); /* bytes já, no change */
+    e.target.value = "";
+    capturaDiario.then(function (captura) {
+      redimensionarFoto(captura, function (dados) {
+        if (dados) guardarEntradaDiario(dados);
+        else alert(L("Não consegui ler essa fotografia. Tenta outra.",
+                     "I could not read that photo. Try another."));
+      });
+    }).catch(function () {
+      alert(L("Não consegui ler essa fotografia. Tenta outra.",
+              "I could not read that photo. Try another."));
+    });
+  });
+  $("diario-so-nota").addEventListener("click", function () {
+    guardarEntradaDiario(null);
+  });
+  document.querySelectorAll("[data-diario-apagar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!confirm(L("Apagar este registo do diário?", "Delete this diary entry?"))) return;
+      m.diario.splice(Number(b.getAttribute("data-diario-apagar")), 1);
+      guardarMinhas();
+      abrirMinhaPlanta(indice);
+    });
+  });
   if (ficha) $("minha-ficha").addEventListener("click", function () { abrirFicha(ficha.id); });
   var _mp = $("minha-poda");
   if (_mp) _mp.addEventListener("click", function () { abrirGuiaPoda(ficha.id); });
@@ -6649,7 +7348,8 @@ function abrirFormularioPlanta(indice, fichaSugerida) {
       local: $("form-local").value,
       data: $("form-data").value || null,
       notas: $("form-notas").value.trim(),
-      foto: fotoNova
+      foto: fotoNova,
+      diario: existente && existente.diario ? existente.diario : []
     };
     if (existente) minhas[indice] = registo; else minhas.unshift(registo);
     guardarMinhas();
@@ -6705,7 +7405,11 @@ $("cal-mes").addEventListener("change", desenharCalendario);
 encherSelects();
 contar("abertura");
 desenharFiltrosCat();
+desenharFiltrosRapidos();
 desenharBiblia();
+$("btn-comparar").addEventListener("click", function () {
+  abrirComparador("tomate", "pimento");
+});
 desenharSintomas();
 desenharChave();
 desenharHistorico();
@@ -6715,7 +7419,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.14.6";
+var VERSAO_APP = "0.15.0";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -6910,6 +7614,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.15.0": ["🧭 Coleções na Início: plantas tóxicas a conhecer, para principiantes e a florir agora no teu distrito", "☠️ Filtros rápidos na Bíblia: tóxicas, daninhas/comuns, seguras para animais (só as indicadas na ficha) e a florir este mês", "💡 Nova secção «Usos e curiosidades» em cada ficha", "🧪 «Truques e dicas» com selo de evidência: açúcar na água e gelo na orquídea são mitos; canela e leite para o oídio ajudam; vinagre, borra de café e sal de Epsom só em casos certos", "⚖️ Comparador de duas plantas lado a lado e 🎲 quiz «que planta é esta?» com fotos da base", "💧 Calculadora de rega para vasos (diâmetro, estação, exposição e sede)", "📸 Diário fotográfico em cada planta tua + 🗓️ tarefas sazonais do mês", "🇬🇧 Collections, quick filters, uses & curiosities, evidence-sealed tips, plant comparator, photo quiz, watering calculator, photo diary and seasonal tasks"],
   "0.14.6": ["📷 Correção urgente: as fotografias escolhidas são lidas e guardadas em memória logo ao selecionar — acabou o erro de permissão ao identificar fotos grandes da galeria", "🇬🇧 Urgent fix: chosen photos are read into memory immediately on selection, ending the permission error when identifying large gallery photos"],
   "0.14.5": ["🎨 Guia de poda com desenhos: roseira (corte acima da gema), citrinos, oliveira em vaso, vinha vara+polegar, pessegueiro, macieira e esporões, lavanda, hortênsia, framboesa e os 3 cortes de ramo grosso — legendas em PT e EN", "🇬🇧 Pruning guide now illustrated with original diagrams for each plant type"],
   "0.14.4": ["📷 Correção importante: fotografias enormes ou em formatos que o telemóvel não descodificava na app (ex.: 50 MP/HEIC) passam a ser preparadas pela ponte nativa Android — identificação, diagnóstico, scan de cogumelos e fotos das tuas plantas", "🇬🇧 Fix: huge or HEIC photos the WebView could not decode are now prepared by the native Android bridge"],
