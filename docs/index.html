@@ -214,6 +214,9 @@ ol.passos li{margin:4px 0}
 .colecao-titulo:first-of-type{margin-top:4px}
 .quiz-foto{width:100%;max-height:300px;object-fit:cover;border-radius:14px;margin:6px 0}
 .quiz-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.quiz-niveis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0 2px}
+.quiz-niveis .btn{min-height:40px}
+.quiz-niveis .btn.certa{background:#2e7d32;color:#fff;border-color:#2e7d32}
 .quiz-opcoes .btn{min-height:52px}
 .quiz-opcoes .btn.certa{background:#2e7d32;color:#fff;border-color:#2e7d32}
 .quiz-opcoes .btn.errada{background:#fde8e4;color:#b03a2a;border-color:var(--perigo-linha)}
@@ -3635,8 +3638,37 @@ function compararPlantas(a, b, zonaId) {
   ];
 }
 
-/* ---------------- QUIZ (v0.15.0) ---------------- */
-function gerarQuiz(aleatorio) {
+/* ---------------- QUIZ (v0.15.0; níveis v0.15.1) ----------------
+   Sem pistas nas opções: só nomes. A dificuldade mexe apenas nos
+   distratores — fácil mistura categorias, médio fica na mesma
+   categoria e difícil prefere espécies parecidas (mesmo género,
+   mesmo tipo visual/emoji interno, categoria, sol e ciclo). */
+var NIVEIS_QUIZ = ["facil", "medio", "dificil"];
+function generoCientifico(planta) {
+  return String((planta && planta.cient) || "")
+    .replace(/[×x]\s*/g, " ").trim().split(/\s+/)[0].toLowerCase();
+}
+function semelhancaQuiz(a, b) {
+  if (!a || !b || a.id === b.id) return -1;
+  var pontos = 0;
+  if (generoCientifico(a) && generoCientifico(a) === generoCientifico(b))
+    pontos += 100;
+  if (a.cat === b.cat) pontos += 30;
+  if (a.emoji && a.emoji === b.emoji) pontos += 25;
+  if (a.sol === b.sol) pontos += 6;
+  if (a.ciclo === b.ciclo) pontos += 6;
+  if (Math.abs((a.tmin || 0) - (b.tmin || 0)) <= 3) pontos += 3;
+  var nomeA = String(a.nome || "").toLowerCase().split(/[\s\-()\/]+/);
+  var nomeB = String(b.nome || "").toLowerCase().split(/[\s\-()\/]+/);
+  if (nomeA.some(function (t) { return t.length > 3 && nomeB.indexOf(t) >= 0; }))
+    pontos += 12;
+  return pontos;
+}
+function gerarQuiz(aleatorio, nivel) {
+  if (typeof aleatorio === "string" && nivel === undefined) {
+    nivel = aleatorio; aleatorio = undefined;
+  }
+  if (NIVEIS_QUIZ.indexOf(nivel) < 0) nivel = "medio";
   var rnd = typeof aleatorio === "function" ? aleatorio : Math.random;
   function baralhar(lista) {
     var copia = lista.slice();
@@ -3646,14 +3678,51 @@ function gerarQuiz(aleatorio) {
     }
     return copia;
   }
-  var correta = PLANTAS[Math.floor(rnd() * PLANTAS.length)];
-  var mesmaCat = PLANTAS.filter(function (p) {
-    return p.id !== correta.id && p.cat === correta.cat; });
-  var outras = PLANTAS.filter(function (p) {
-    return p.id !== correta.id && p.cat !== correta.cat; });
-  var distratores = baralhar(mesmaCat).concat(baralhar(outras)).slice(0, 3);
+  function pontuados(correta, lista) {
+    return lista.map(function (p) {
+      return { planta: p, pontos: semelhancaQuiz(correta, p) };
+    }).sort(function (a, b) { return b.pontos - a.pontos; });
+  }
+  var correta, distratores;
+  if (nivel === "dificil") {
+    /* Escolhe, quando possível, uma correta com parentes próximos:
+       assim o difícil é mesmo difícil e não depende da sorte. */
+    var comParentes = PLANTAS.filter(function (p) {
+      return PLANTAS.some(function (q) {
+        return q.id !== p.id && semelhancaQuiz(p, q) >= 55;
+      });
+    });
+    var universo = comParentes.length ? comParentes : PLANTAS;
+    correta = universo[Math.floor(rnd() * universo.length)];
+    var ordenados = pontuados(correta, PLANTAS.filter(function (p) {
+      return p.id !== correta.id;
+    }));
+    /* Baralha só dentro de patamares próximos para variar sem
+       perder semelhança: sorteia 3 dos 10 mais parecidos. */
+    distratores = baralhar(ordenados.slice(0, 10)).slice(0, 3)
+      .map(function (x) { return x.planta; });
+  } else if (nivel === "facil") {
+    correta = PLANTAS[Math.floor(rnd() * PLANTAS.length)];
+    var outrasCat = PLANTAS.filter(function (p) {
+      return p.id !== correta.id && p.cat !== correta.cat &&
+        generoCientifico(p) !== generoCientifico(correta);
+    });
+    var ordenadasFacil = pontuados(correta, outrasCat)
+      .sort(function (a, b) { return a.pontos - b.pontos; });
+    distratores = baralhar(ordenadasFacil.slice(0, 24)).slice(0, 3)
+      .map(function (x) { return x.planta; });
+  } else {
+    correta = PLANTAS[Math.floor(rnd() * PLANTAS.length)];
+    var mesmaCat = PLANTAS.filter(function (p) {
+      return p.id !== correta.id && p.cat === correta.cat;
+    });
+    var outras = PLANTAS.filter(function (p) {
+      return p.id !== correta.id && p.cat !== correta.cat;
+    });
+    distratores = baralhar(mesmaCat).concat(baralhar(outras)).slice(0, 3);
+  }
   var opcoes = baralhar([correta].concat(distratores));
-  return { corretaId: correta.id,
+  return { corretaId: correta.id, nivel: nivel,
            opcoesIds: opcoes.map(function (p) { return p.id; }) };
 }
 
@@ -5143,6 +5212,7 @@ return {
   filtroRapido: filtroRapido, colecaoPlantas: colecaoPlantas,
   usosCuriosidades: usosCuriosidades, TRUQUES_DICAS: TRUQUES_DICAS,
   compararPlantas: compararPlantas, gerarQuiz: gerarQuiz,
+  NIVEIS_QUIZ: NIVEIS_QUIZ, semelhancaQuiz: semelhancaQuiz,
   calcularRega: calcularRega,
   adicionarEntradaDiario: adicionarEntradaDiario,
   tarefasSazonaisDoMes: tarefasSazonaisDoMes,
@@ -5544,19 +5614,30 @@ function desenharColecoes() {
 }
 
 var quizAtual = null, quizRespondido = false;
+var quizNivel = lerJSON("bv_quiz_nivel", "medio");
+if (["facil", "medio", "dificil"].indexOf(quizNivel) < 0) quizNivel = "medio";
 function desenharQuiz() {
-  if (!quizAtual) { quizAtual = BV.gerarQuiz(); quizRespondido = false; }
+  if (!quizAtual) { quizAtual = BV.gerarQuiz(null, quizNivel); quizRespondido = false; }
   var correta = BV.plantaPorId(quizAtual.corretaId);
   var pontos = lerJSON("bv_quiz", { acertos: 0, total: 0 });
   $("cartao-quiz").innerHTML =
     "<h3>🎲 " + L("Quiz: que planta é esta?", "Quiz: what plant is this?") + "</h3>" +
+    '<div class="quiz-niveis" role="group" aria-label="' +
+    L("Nível do quiz", "Quiz level") + '">' +
+    [["facil", L("Fácil", "Easy")], ["medio", L("Médio", "Medium")],
+     ["dificil", L("Difícil", "Hard")]].map(function (n) {
+      return '<button class="btn secundario' +
+        (quizNivel === n[0] ? " certa" : "") +
+        '" data-quiz-nivel="' + n[0] + '" aria-pressed="' +
+        (quizNivel === n[0]) + '">' + n[1] + "</button>";
+    }).join("") + "</div>" +
     '<img class="quiz-foto" src="img/' + correta.id + '.jpg" alt="' +
     L("Fotografia de uma planta para adivinhar", "Photo of a plant to guess") +
     '" onerror="this.remove()">' +
     '<div class="quiz-opcoes">' + quizAtual.opcoesIds.map(function (id) {
       var p = BV.plantaPorId(id);
       return '<button class="btn secundario" data-quiz="' + id + '">' +
-        p.emoji + " " + esc(p.nome) + "</button>";
+        esc(p.nome) + "</button>";
     }).join("") + "</div>" +
     '<p class="suave pequeno" id="quiz-estado">' +
     (pontos.total
@@ -5564,6 +5645,15 @@ function desenharQuiz() {
       : L("Toca numa opção. As fotos são da própria base da Bíblia Verde.",
           "Tap an option. Photos come from Bíblia Verde's own database.")) +
     "</p>";
+  $("cartao-quiz").querySelectorAll("[data-quiz-nivel]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      quizNivel = b.getAttribute("data-quiz-nivel");
+      guardarJSON("bv_quiz_nivel", quizNivel);
+      quizAtual = BV.gerarQuiz(null, quizNivel);
+      quizRespondido = false;
+      desenharQuiz();
+    });
+  });
   $("cartao-quiz").querySelectorAll("[data-quiz]").forEach(function (b) {
     b.addEventListener("click", function () {
       if (quizRespondido) return;
@@ -5590,7 +5680,7 @@ function desenharQuiz() {
         L("Ver ficha", "See profile") + "</button>";
       ligarBotoesFicha($("cartao-quiz"));
       $("quiz-seguinte").addEventListener("click", function () {
-        quizAtual = BV.gerarQuiz(); quizRespondido = false; desenharQuiz();
+        quizAtual = BV.gerarQuiz(null, quizNivel); quizRespondido = false; desenharQuiz();
       });
     });
   });
@@ -7419,7 +7509,7 @@ desenharTempo(tempoAtual);
 if (window.BV_ACEITE) buscarTempo(false); /* rede só após consentimento */
 
 // ---------- Atualizações (GitHub Releases, gratuito) ----------
-var VERSAO_APP = "0.15.0";
+var VERSAO_APP = "0.15.1";
 var MODO_PLAY = false; /* build Play: true via build-aab.sh — app grátis com Ko-fi, sem atualizador GitHub (decisão final Sérgio 26-dez-2026) */
 var REPO_ATUALIZACOES = "bibliaverde/biblia-verde";
 function versaoMaior(a, b) {
@@ -7614,6 +7704,7 @@ window.__notifPermissao = function (concedida) {
 
 // ---------- O que há de novo (após atualizar) ----------
 var NOVIDADES = {
+  "0.15.1": ["🎲 Quiz mais justo e mais difícil: opções só com o nome (sem emojis-pista) e níveis fácil/médio/difícil — no difícil, os distratores são espécies parecidas da mesma categoria/género", "🇬🇧 Fairer, harder quiz: name-only options (no emoji hints) and easy/medium/hard levels with similar-species distractors on hard"],
   "0.15.0": ["🧭 Coleções na Início: plantas tóxicas a conhecer, para principiantes e a florir agora no teu distrito", "☠️ Filtros rápidos na Bíblia: tóxicas, daninhas/comuns, seguras para animais (só as indicadas na ficha) e a florir este mês", "💡 Nova secção «Usos e curiosidades» em cada ficha", "🧪 «Truques e dicas» com selo de evidência: açúcar na água e gelo na orquídea são mitos; canela e leite para o oídio ajudam; vinagre, borra de café e sal de Epsom só em casos certos", "⚖️ Comparador de duas plantas lado a lado e 🎲 quiz «que planta é esta?» com fotos da base", "💧 Calculadora de rega para vasos (diâmetro, estação, exposição e sede)", "📸 Diário fotográfico em cada planta tua + 🗓️ tarefas sazonais do mês", "🇬🇧 Collections, quick filters, uses & curiosities, evidence-sealed tips, plant comparator, photo quiz, watering calculator, photo diary and seasonal tasks"],
   "0.14.6": ["📷 Correção urgente: as fotografias escolhidas são lidas e guardadas em memória logo ao selecionar — acabou o erro de permissão ao identificar fotos grandes da galeria", "🇬🇧 Urgent fix: chosen photos are read into memory immediately on selection, ending the permission error when identifying large gallery photos"],
   "0.14.5": ["🎨 Guia de poda com desenhos: roseira (corte acima da gema), citrinos, oliveira em vaso, vinha vara+polegar, pessegueiro, macieira e esporões, lavanda, hortênsia, framboesa e os 3 cortes de ramo grosso — legendas em PT e EN", "🇬🇧 Pruning guide now illustrated with original diagrams for each plant type"],
